@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .melayang { animation: melayang 3s ease-in-out infinite; }
+  .goyang { animation: goyang 4s ease-in-out infinite; transform-origin: bottom center; }
+  .kelip { animation: kelip 1.6s ease-in-out infinite; }
+  .terbang { animation: terbang 14s linear infinite; }
+  .muncul { animation: muncul .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+}
+@keyframes melayang { 50% { transform: translateY(-12px); } }
+@keyframes goyang { 25% { transform: rotate(2deg); } 75% { transform: rotate(-2deg); } }
+@keyframes kelip { 50% { opacity: .35; } }
+@keyframes terbang { from { transform: translateX(-10vw); } 50% { transform: translate(55vw, 40px); } to { transform: translateX(110vw); } }
+@keyframes muncul { from { opacity: 0; transform: scale(.5); } }
+/* IMK: hormati pengguna yang sensitif terhadap gerakan */
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

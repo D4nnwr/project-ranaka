@@ -1,0 +1,42 @@
+export const budaya = [
+  {
+    id: "asal",
+    file: "Ritual Adat Hudoq, Dayak Bahau Busang Umaq Wak, Long bagun.jpg",
+    kredit: "Wikimedia Commons (ilustrasi ritual Hudoq)",
+    ikon: "📍",
+    judul: "Asal dan Lokasi",
+    teks: "Hudoq adalah tradisi masyarakat Dayak Ga'ay di Kampung Long Lanuk, Kecamatan Sambaliung, Kabupaten Berau, Kalimantan Timur. Bentuknya ritual dan pertunjukan tari adat yang berkaitan dengan kehidupan pertanian, khususnya penanaman dan panen padi.",
+  },
+  {
+    id: "kepercayaan",
+    file: "Pemandangan Sawah Padi.jpg",
+    kredit: "Wikimedia Commons (ilustrasi padi)",
+    ikon: "🌾",
+    judul: "Kepercayaan",
+    teks: "Hudoq berkaitan dengan kepercayaan terhadap kekuatan spiritual yang memberi perlindungan dan keberkahan bagi tanaman padi. Hudoq disebut sebagai jelmaan dewa yang memberkati padi yang akan ditanam.",
+  },
+  {
+    id: "kostum",
+    file: "Tari Hudoq Aban.JPG",
+    kredit: "Wikimedia Commons (ilustrasi tari Hudoq)",
+    ikon: "🎭",
+    judul: "Kostum dan Topeng",
+    teks: "Penari memakai kostum daun pisang dan topeng kayu berukir. Topeng itu digambarkan sebagai roh leluhur atau dewa.",
+  },
+  {
+    id: "waktu",
+    file: "Tari Hudoq Dayak Kenyah Wisata Budaya Pampang.jpg",
+    kredit: "Wikimedia Commons (ilustrasi tari Hudoq)",
+    ikon: "🎉",
+    judul: "Waktu dan Tujuan",
+    teks: "Hudoq ditampilkan saat Tahun Baru dan perayaan panen, sebagai bagian dari penyambutan pesta panen di Kampung Long Lanuk. Tujuannya mengungkapkan rasa syukur atas hasil panen dan memohon panen melimpah serta kesejahteraan di tahun yang baru.",
+  },
+  {
+    id: "tari",
+    file: "Tari Hudoq.jpg",
+    kredit: "Wikimedia Commons (ilustrasi tari Hudoq)",
+    ikon: "💃",
+    judul: "Makna Gerakan Tari",
+    teks: "Gerakan tarinya berupa hentakan kaki dan kibasan tangan mengikuti irama musik. Gerakan ini disebut sebagai gerakan mengusir hama dan wabah yang dapat mengganggu panen warga.",
+  },
+];
