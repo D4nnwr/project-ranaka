@@ -3,7 +3,7 @@
 import Hutan, { Papan } from "./Hutan";
 import type { Karakter } from "./Pion";
 
-const svgIkon = "block h-14 w-14 drop-shadow";
+const svgIkon = "block h-10 w-10 md:h-14 md:w-14 drop-shadow";
 
 const Lampu = () => (
   <svg viewBox="0 0 24 24" className={svgIkon} aria-hidden="true">
@@ -336,37 +336,33 @@ export default function Menu({
   onPilih: (p: Pilihan) => void;
   onBeranda: () => void;
 }) {
-  return (
+    return (
     <Hutan jenis={jenis} nama={nama} ucapan="Wah, banyak pilihan! Aku mau mulai dari mana, ya?">
-      <div className="relative isolate flex min-h-[600px] w-full flex-col items-center justify-center gap-5 overflow-hidden py-8">
+      <div className="relative isolate flex h-dvh w-full flex-col items-center overflow-y-auto overflow-x-hidden px-4 pb-32 pt-24 md:py-8">
         <Pemandangan />
 
         {/* Burung enggang */}
-        <div className="pointer-events-none absolute right-[8%] top-[6%] z-[3]">
+        <div className="pointer-events-none absolute right-2 top-2 z-[3] origin-top-right scale-[0.6] md:right-[8%] md:top-[6%] md:scale-100">
           <Enggang />
         </div>
 
         {/* Konten menu */}
-        <div className="relative z-10 flex w-full flex-col items-center gap-8">
+        <div className="relative z-10 my-auto flex w-full flex-col items-center gap-5 md:gap-8">
           <div className="muncul relative">
             <DaunJudul />
             <DaunJudul kanan />
             <Papan>Pilihan Menu</Papan>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="flex w-full max-w-sm flex-col gap-3 md:max-w-none md:flex-row md:flex-wrap md:justify-center md:gap-6">
             {menu.map((m, i) => (
-              <div
-                key={m.id}
-                className="muncul"
-                style={{ animationDelay: `${i * 0.15}s` }}
-              >
+              <div key={m.id} className="muncul w-full md:w-auto" style={{ animationDelay: `${i * 0.15}s` }}>
                 <button
                   onClick={() => onPilih(m.id)}
-                  className="group flex flex-col items-center focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+                  className="group flex w-full flex-col items-center focus-visible:outline focus-visible:outline-4 focus-visible:outline-white md:w-auto"
                 >
                   <span
-                    className="relative flex h-44 w-40 flex-col items-center justify-center rounded-2xl border-[6px] border-[#7a3b12] bg-[#b95a14] p-2 text-white shadow-[0_10px_20px_rgba(60,30,5,0.35)] transition group-hover:-translate-y-2 group-hover:rotate-2 group-hover:brightness-110"
+                    className="relative flex h-24 w-full items-center gap-4 rounded-2xl border-[6px] border-[#7a3b12] bg-[#b95a14] px-5 text-white shadow-[0_10px_20px_rgba(60,30,5,0.35)] transition group-hover:-translate-y-2 group-hover:rotate-2 group-hover:brightness-110 md:h-44 md:w-40 md:flex-col md:justify-center md:gap-0 md:p-2"
                     style={{ backgroundImage: seratKayu }}
                   >
                     {/* Paku di empat sudut */}
@@ -375,13 +371,14 @@ export default function Menu({
                     <i aria-hidden className="absolute bottom-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-[#5a2a0c]/70" />
                     <i aria-hidden className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#5a2a0c]/70" />
 
-                    <span className="transition group-hover:scale-110">
-                      {m.ikon}
+                    <span className="transition group-hover:scale-110">{m.ikon}</span>
+                    <span className="flex flex-col text-left md:items-center md:text-center">
+                      <b className="text-lg uppercase md:text-xl">{m.judul}</b>
+                      <small>{m.info}</small>
                     </span>
-                    <b className="text-xl uppercase">{m.judul}</b>
-                    <small className="text-center">{m.info}</small>
                   </span>
-                  <span aria-hidden className="h-14 w-5 bg-gradient-to-r from-[#6b3a1a] to-[#4f2a12]" />
+                  {/* Tiang kayu, hanya di layar besar */}
+                  <span aria-hidden className="hidden h-14 w-5 bg-gradient-to-r from-[#6b3a1a] to-[#4f2a12] md:block" />
                 </button>
               </div>
             ))}

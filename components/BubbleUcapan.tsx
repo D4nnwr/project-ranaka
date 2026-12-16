@@ -5,8 +5,8 @@ const DaunJuntai = ({ kiri }: { kiri: boolean }) => (
   <svg
     viewBox="0 0 56 64"
     aria-hidden="true"
-    className={`ayun-bubble pointer-events-none absolute -top-3 h-14 w-12 sm:h-16 sm:w-14 ${
-      kiri ? "-left-6 sm:-left-7" : "-right-6 sm:-right-7"
+    className={`ayun-bubble pointer-events-none absolute -top-3 h-12 w-10 sm:h-16 sm:w-14 ${
+      kiri ? "-left-5 sm:-left-7" : "-right-5 sm:-right-7"
     }`}
   >
     <g transform={kiri ? "translate(56 0) scale(-1 1)" : undefined}>
@@ -35,14 +35,18 @@ export default function BubbleUcapan({
   children: ReactNode;
 }) {
   const kiri = sisi === "kiri";
-  // Ruang kosong di sisi daun, supaya daun tidak pernah menutupi teks (penting untuk layar HP)
-  const samping = kiri ? "pb-4 pr-4 pl-8 sm:pl-9" : "pb-4 pl-4 pr-8 sm:pr-9";
-  const atas = nama ? "pt-7" : "pt-4";
+  // Ruang kosong di sisi daun, supaya daun tidak pernah menutupi teks
+  const samping = kiri
+    ? "pb-3 pr-3 pl-6 sm:pb-4 sm:pr-4 sm:pl-9"
+    : "pb-3 pl-3 pr-6 sm:pb-4 sm:pl-4 sm:pr-9";
+  const atas = nama ? "pt-6 sm:pt-7" : "pt-3 sm:pt-4";
 
   return (
-    <div className={`relative rounded-2xl bg-white text-gray-900 shadow-xl ${atas} ${samping} ${className}`}>
+    <div
+      className={`relative max-w-[92vw] rounded-2xl bg-white text-sm leading-relaxed text-gray-900 shadow-xl sm:max-w-md sm:text-base lg:max-w-lg lg:text-lg ${atas} ${samping} ${className}`}
+    >
       {nama && (
-        <span className="absolute -top-3 left-4 flex max-w-[11rem] items-center gap-1.5 rounded-lg border-2 border-amber-950 bg-gradient-to-b from-amber-600 to-amber-800 px-2.5 py-0.5 text-sm font-black text-lime-200 shadow-md [text-shadow:0_1px_0_#14532d]">
+        <span className="absolute -top-3 left-3 flex max-w-[9rem] items-center gap-1.5 rounded-lg border-2 border-amber-950 bg-gradient-to-b from-amber-600 to-amber-800 px-2 py-0.5 text-xs font-black text-lime-200 shadow-md [text-shadow:0_1px_0_#14532d] sm:left-4 sm:max-w-[11rem] sm:px-2.5 sm:text-sm">
           <i aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-amber-950/70" />
           <span className="truncate">{nama}</span>
           <i aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-amber-950/70" />
@@ -50,7 +54,11 @@ export default function BubbleUcapan({
       )}
 
       <DaunJuntai kiri={kiri} />
-      {children}
+
+      {/* Scroll hanya di sini, jadi daun dan label nama tidak ikut terpotong */}
+      <div className="max-h-[36dvh] overflow-y-auto overscroll-contain sm:max-h-[50dvh]">
+        {children}
+      </div>
 
       <style>{`
         @keyframes ayunBubble { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
