@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-// Latar alam untuk halaman depan: matahari, awan, gunung, dan pohon.
+// Latar alam untuk halaman depan: matahari, awan, karst, perbukitan hutan, dan pohon tropis Kalimantan.
 // Bergerak halus mengikuti mouse (parallax) dan berhenti kalau pengguna memilih "kurangi gerakan".
 
 const animasi = `
@@ -68,23 +68,55 @@ function Awan({ atas, ukuran, durasi, tunda }: { atas: string; ukuran: string; d
   );
 }
 
-function Gunung() {
+// garis bukit dengan tepi bergerigi bulat, seperti tajuk hutan lebat
+function bukit(titik: [number, number][], tajuk: number) {
+  let d = `M0 400V${titik[0][1]}`;
+  for (let i = 1; i < titik.length; i++) {
+    const [x0, y0] = titik[i - 1];
+    const [x1, y1] = titik[i];
+    const n = Math.ceil((x1 - x0) / 34);
+    // lengkung halus antar titik, lalu diberi gundukan tajuk pohon
+    const y = (t: number) => y0 + (y1 - y0) * (1 - Math.cos(Math.PI * t)) / 2;
+    for (let j = 0; j < n; j++) {
+      const xm = x0 + ((x1 - x0) * (j + 0.5)) / n;
+      const xa = x0 + ((x1 - x0) * (j + 1)) / n;
+      d += `Q${xm.toFixed(1)} ${(y((j + 0.5) / n) - tajuk).toFixed(1)} ${xa.toFixed(1)} ${y((j + 1) / n).toFixed(1)}`;
+    }
+  }
+  return d + "V400Z";
+}
+
+// karst Sangkulirang-Mangkalihat: menara batu gamping yang curam, puncaknya tidak sama tinggi
+const karst =
+  "M0 400V270Q30 255 48 190Q60 160 76 188L98 245Q120 250 138 170Q150 120 166 112Q184 118 192 165L208 225Q222 228 234 190Q248 165 262 192L286 262" +
+  "Q320 270 344 180Q354 138 372 140Q388 134 398 175Q406 105 424 92Q446 90 454 150L474 232Q500 250 522 215Q538 160 556 166Q574 162 590 225" +
+  "L620 265Q650 255 668 185Q678 130 694 134Q708 120 718 160Q730 75 752 70Q774 74 782 140L800 215Q816 222 828 185Q842 150 858 180L884 258" +
+  "Q920 268 946 195Q958 150 974 155Q992 145 1004 195L1022 235Q1040 215 1050 150Q1062 105 1080 108Q1100 110 1108 170L1130 250" +
+  "Q1160 265 1180 200Q1194 160 1210 170Q1220 118 1240 115Q1262 120 1270 185L1290 240Q1314 245 1330 195Q1346 165 1362 190Q1380 245 1440 235V400Z";
+// bidang tebing batu di sisi beberapa menara
+const tebing = [
+  "M166 120Q182 126 188 168L198 222Q176 200 172 168Z",
+  "M424 100Q445 100 450 150L464 222Q436 190 434 150Z",
+  "M752 78Q771 84 776 140L792 212Q762 180 762 135Z",
+  "M1080 116Q1097 122 1102 170L1116 232Q1088 205 1088 165Z",
+  "M1240 123Q1258 130 1262 182L1276 232Q1248 205 1248 168Z",
+];
+const bukitDekat = bukit([[0, 300], [240, 240], [520, 305], [780, 235], [1040, 300], [1270, 230], [1440, 275]], 22);
+
+function Perbukitan() {
   return (
     <>
-      {/* gunung jauh */}
-      <div className="absolute bottom-20 -left-8 h-[48%] w-[calc(100%+4rem)]" style={geser(-10, -4)}>
+      <div className="absolute bottom-20 -left-8 h-[54%] w-[calc(100%+4rem)]" style={geser(-10, -4)}>
         <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
-          <path d="M0 400V260L120 190 220 250 360 140 500 240 620 170 760 250 900 120 1040 240 1160 180 1300 250 1440 200V400Z" fill="#5fb88a" />
-          <path d="M330 168L360 140 392 172 372 164 360 176 346 164Z" fill="#ffffff" fillOpacity="0.9" />
-          <path d="M868 150L900 120 934 154 914 146 900 160 884 146Z" fill="#ffffff" fillOpacity="0.9" />
+          <path d={karst} fill="#5fa878" />
+          {tebing.map((d) => (
+            <path key={d} d={d} fill="#d9d5bd" fillOpacity="0.8" />
+          ))}
         </svg>
       </div>
-      {/* gunung dekat */}
       <div className="absolute bottom-20 -left-8 h-[36%] w-[calc(100%+4rem)]" style={geser(-22, -8)}>
         <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
-          <path d="M0 400V300L160 230 300 290 460 200 620 290 780 230 940 300 1100 210 1260 290 1440 240V400Z" fill="#2f8f5b" />
-          <path d="M440 218L460 200 482 222 468 216 460 226 450 216Z" fill="#ffffff" fillOpacity="0.85" />
-          <path d="M1082 228L1100 210 1120 232 1108 226 1100 236 1090 226Z" fill="#ffffff" fillOpacity="0.85" />
+          <path d={bukitDekat} fill="#2f8f5b" />
         </svg>
       </div>
     </>
@@ -100,52 +132,86 @@ export function LatarBelakang() {
       <Awan atas="9%" ukuran="9rem" durasi="70s" tunda="-20s" />
       <Awan atas="22%" ukuran="6rem" durasi="95s" tunda="-60s" />
       <Awan atas="15%" ukuran="7.5rem" durasi="80s" tunda="-5s" />
-      <Gunung />
+      <Perbukitan />
     </>
   );
 }
 
-function Bulat() {
+// ulin: batang lurus dan tinggi, tajuk rimbun di atas
+function Ulin() {
   return (
-    <svg viewBox="0 0 60 90" className="h-auto w-full drop-shadow-md" aria-hidden="true">
-      <rect x="26" y="52" width="8" height="38" rx="2" fill="#7c2d12" stroke="#431407" strokeWidth="1.5" />
-      <circle cx="18" cy="45" r="15" fill="#15803d" stroke="#14532d" strokeWidth="2" />
-      <circle cx="42" cy="45" r="15" fill="#15803d" stroke="#14532d" strokeWidth="2" />
-      <circle cx="30" cy="32" r="22" fill="#166534" stroke="#14532d" strokeWidth="2" />
-      <circle cx="23" cy="26" r="8" fill="#4ade80" fillOpacity="0.55" />
+    <svg viewBox="0 0 80 130" className="h-auto w-full drop-shadow-md" aria-hidden="true">
+      <path d="M35 130L37 50H43L45 130Z" fill="#7c2d12" stroke="#431407" strokeWidth="1.5" />
+      <path d="M38 80L24 62M42 70L56 54" stroke="#7c2d12" strokeWidth="4" strokeLinecap="round" />
+      <g fill="#166534" stroke="#14532d" strokeWidth="2">
+        <ellipse cx="21" cy="50" rx="18" ry="14" />
+        <ellipse cx="59" cy="43" rx="18" ry="14" />
+        <ellipse cx="40" cy="28" rx="27" ry="21" />
+      </g>
+      <ellipse cx="32" cy="21" rx="11" ry="7" fill="#4ade80" fillOpacity="0.5" />
     </svg>
   );
 }
 
-function Pinus() {
+function Palem() {
+  const pelepah = [
+    "M40 38Q18 14 2 40Q22 30 40 38Z",
+    "M40 38Q62 14 78 40Q58 30 40 38Z",
+    "M40 38Q16 34 10 66Q24 44 40 38Z",
+    "M40 38Q64 34 70 66Q56 44 40 38Z",
+    "M40 38Q24 4 10 12Q32 18 40 38Z",
+    "M40 38Q56 4 70 12Q48 18 40 38Z",
+    "M40 38Q32 12 42 2Q50 18 40 38Z",
+  ];
   return (
-    <svg viewBox="0 0 60 100" className="h-auto w-full drop-shadow-md" aria-hidden="true">
-      <rect x="27" y="80" width="6" height="20" rx="2" fill="#7c2d12" stroke="#431407" strokeWidth="1.5" />
-      <path d="M30 45L56 84H4Z" fill="#15803d" stroke="#14532d" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M30 25L52 62H8Z" fill="#166534" stroke="#14532d" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M30 5L48 38H12Z" fill="#14532d" stroke="#052e16" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M30 9L38 24 26 24Z" fill="#4ade80" fillOpacity="0.45" />
+    <svg viewBox="0 0 80 120" className="h-auto w-full drop-shadow-md" aria-hidden="true">
+      <path d="M36 120Q34 75 38 38H43Q42 76 45 120Z" fill="#92400e" stroke="#431407" strokeWidth="1.5" />
+      <path d="M36 102H44M36 86H43M37 70H42M37 55H42" stroke="#431407" strokeWidth="1.5" />
+      {pelepah.map((d, i) => (
+        <path key={d} d={d} fill={i % 2 ? "#15803d" : "#22a34a"} stroke="#14532d" strokeWidth="1.5" strokeLinejoin="round" />
+      ))}
+      <circle cx="36" cy="41" r="4" fill="#f59e0b" />
+      <circle cx="44" cy="42" r="4" fill="#d97706" />
     </svg>
   );
 }
+
+// pakis pohon: daun panjang melengkung dengan anak daun
+function Pakis() {
+  return (
+    <svg viewBox="0 0 90 90" className="h-auto w-full drop-shadow-md" aria-hidden="true">
+      {[-75, -45, -15, 15, 45, 75].map((sudut, i) => (
+        <g key={sudut} transform={`rotate(${sudut} 45 88)`}>
+          <path d="M45 88Q32 50 45 14Q58 50 45 88Z" fill={i % 2 ? "#15803d" : "#22a34a"} stroke="#14532d" strokeWidth="1.5" />
+          <path d="M45 88V20M45 70L38 62M45 70L52 62M45 54L37 45M45 54L53 45M45 38L39 30M45 38L51 30" fill="none" stroke="#14532d" strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const jenisPohon = { ulin: Ulin, palem: Palem, pakis: Pakis };
 
 const pohon = [
-  { x: "20%", w: "4.5rem", jenis: "pinus", tunda: "0s" },
-  { x: "24.5%", w: "6rem", jenis: "bulat", tunda: "-1.2s" },
-  { x: "29.5%", w: "3.5rem", jenis: "pinus", tunda: "-2.4s" },
-  { x: "67%", w: "5.5rem", jenis: "bulat", tunda: "-0.6s" },
-  { x: "71.5%", w: "4.5rem", jenis: "pinus", tunda: "-1.8s" },
-  { x: "76%", w: "3.8rem", jenis: "bulat", tunda: "-3s" },
+  { x: "20%", w: "5rem", jenis: "palem", tunda: "0s" },
+  { x: "24.5%", w: "6rem", jenis: "ulin", tunda: "-1.2s" },
+  { x: "29.5%", w: "4.5rem", jenis: "pakis", tunda: "-2.4s" },
+  { x: "67%", w: "5.5rem", jenis: "ulin", tunda: "-0.6s" },
+  { x: "71.5%", w: "5rem", jenis: "palem", tunda: "-1.8s" },
+  { x: "76%", w: "4.2rem", jenis: "pakis", tunda: "-3s" },
 ] as const;
 
 export function LatarDepan() {
   return (
     <div className="absolute inset-0" style={geser(28, 10)}>
-      {pohon.map((p) => (
-        <div key={p.x} className="pohon-ayun absolute" style={{ left: p.x, bottom: "6.4rem", width: p.w, animationDelay: p.tunda }}>
-          {p.jenis === "bulat" ? <Bulat /> : <Pinus />}
-        </div>
-      ))}
+      {pohon.map((p) => {
+        const Pohon = jenisPohon[p.jenis];
+        return (
+          <div key={p.x} className="pohon-ayun absolute" style={{ left: p.x, bottom: "6.4rem", width: p.w, animationDelay: p.tunda }}>
+            <Pohon />
+          </div>
+        );
+      })}
     </div>
   );
 }
