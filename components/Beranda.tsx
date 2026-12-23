@@ -4,7 +4,6 @@ import Pion, { type Karakter } from "./Pion";
 import { LatarBelakang, LatarDepan } from "./LatarAlam";
 import BubbleUcapan from "./BubbleUcapan";
 import TeksKetik from "./TeksKetik";
-import Enggang from "./Enggang";
 import FaktaKalimantan from "./FaktaKalimantan";
 import Kredit from "./Kredit";
 import Pemandu from "./Pemandu";
@@ -46,10 +45,19 @@ export default function Beranda({ nama, setNama, jenis, setJenis, onMulai }: Pro
     <main className="relative flex h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-lime-100 via-lime-400 to-green-800 p-4">
       <div aria-hidden className="pointer-events-none absolute inset-0 select-none">
         <LatarBelakang />
-        {/* Burung enggang terbang melintas (menghadap kiri, jadi terbang dari kanan ke kiri) */}
-        <div className="enggang-lintas absolute left-0 top-[16%]">
-          <Enggang className="enggang-bob h-24 w-40 drop-shadow-lg" />
-        </div>
+        {/* Enggang terbang melintas, sama dengan halaman finish */}
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
+          <g className="enggang-tamat">
+            <g transform="translate(0 300) scale(0.9)" fill="#2a1240">
+              <ellipse cx="0" cy="0" rx="34" ry="12" />
+              <path d="M-6 -4C-20 -40 -48 -52 -70 -44C-48 -30 -30 -12 -14 4Z" className="sayap-tamat" />
+              <path d="M10 -4C26 -38 52 -46 74 -36C52 -26 34 -10 20 4Z" className="sayap-tamat" />
+              <path d="M30 -4L74 4L34 10Z" fill="#f59e0b" />
+              <circle cx="30" cy="-6" r="9" />
+              <path d="M-34 0L-70 14L-30 8Z" />
+            </g>
+          </g>
+        </svg>
         {daun.map((p) => <span key={p} className={`absolute ${p}`}><span className="goyang block text-[9rem]">🌿</span></span>)}
         <div className="absolute -bottom-32 -left-1/4 h-64 w-[150%] rounded-[50%] bg-green-600" />
         <LatarDepan />
@@ -186,19 +194,18 @@ export default function Beranda({ nama, setNama, jenis, setJenis, onMulai }: Pro
 
       <style>{`
         @keyframes lintasEnggang {
-          0%, 12% { transform: translateX(110vw); }
-          100%    { transform: translateX(-30vw); }
+          from { transform: translateX(-200px) }
+          to   { transform: translateX(1800px) }
         }
-        @keyframes bobEnggang {
-          0%, 100% { transform: translateY(0) rotate(-3deg); }
-          50%      { transform: translateY(-12px) rotate(3deg); }
+        @keyframes kepakSayap {
+          0%, 100% { transform: scaleY(1) }
+          50%      { transform: scaleY(.55) }
         }
-        .enggang-lintas { animation: lintasEnggang 40s linear infinite; }
-        .enggang-bob { animation: bobEnggang 3.5s ease-in-out infinite; }
-
+        .enggang-tamat { animation: lintasEnggang 32s linear infinite }
+        .sayap-tamat   { animation: kepakSayap .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom }
         @media (prefers-reduced-motion: reduce) {
-          .enggang-bob { animation: none; }
-          .enggang-lintas { animation: none; transform: translateX(70vw); }
+          .enggang-tamat, .sayap-tamat { animation: none }
+          .enggang-tamat { transform: translateX(1100px) }
         }
       `}</style>
     </main>
