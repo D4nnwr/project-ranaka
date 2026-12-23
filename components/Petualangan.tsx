@@ -136,7 +136,7 @@ export default function Petualangan() {
     pulau: !pulauDipilih
       ? "Wah, itu Pulau Kalimantan! Klik penandanya, yuk."
       : prov === "kaltim"
-        ? "Yeay, itu Kalimantan Timur! Tekan Next."
+        ? "Yeay, itu Kalimantan Timur! Tekan Lanjut."
         : prov
           ? "Hmm, itu provinsi lain. Hari ini kita ke Kalimantan Timur, ya!"
           : "Ada lima provinsi. Yang mana ya Kalimantan Timur?",
@@ -250,7 +250,7 @@ export default function Petualangan() {
               </button>
               {babak === "pulau" && (
                 <button className={tombol} disabled={prov !== "kaltim"} onClick={() => setBabak("kaltim")}>
-                  Next
+                  Lanjut
                   <Segitiga />
                 </button>
               )}
@@ -262,13 +262,13 @@ export default function Petualangan() {
               )}
               {babak === "budaya" && (
                 <button className={tombol} onClick={() => (kartu < budaya.length - 1 ? setKartu(kartu + 1) : setBabak("wisata"))}>
-                  {kartu < budaya.length - 1 ? "Next" : "Jalan-jalan"}
+                  {kartu < budaya.length - 1 ? "Lanjut" : "Jalan-jalan"}
                   <Segitiga />
                 </button>
               )}
               {babak === "wisata" && (
                 <button className={tombol} onClick={() => (stop < destinasi.length - 1 ? setStop(stop + 1) : setBabak("tamat"))}>
-                  {stop < destinasi.length - 1 ? "Next" : "Selesai"}
+                  {stop < destinasi.length - 1 ? "Lanjut" : "Selesai"}
                   {stop < destinasi.length - 1 ? <Segitiga /> : <Bendera />}
                 </button>
               )}

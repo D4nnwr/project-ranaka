@@ -272,6 +272,18 @@ const Pemandangan = () => (
       <circle cx="1450" cy="30" r="40" />
     </g>
     </g>
+
+    {/* Enggang terbang melintas */}
+    <g className="enggang-tamat">
+      <g transform="translate(0 300) scale(0.9)" fill="#2a1240">
+        <ellipse cx="0" cy="0" rx="34" ry="12" />
+        <path d="M-6 -4C-20 -40 -48 -52 -70 -44C-48 -30 -30 -12 -14 4Z" className="sayap-tamat" />
+        <path d="M10 -4C26 -38 52 -46 74 -36C52 -26 34 -10 20 4Z" className="sayap-tamat" />
+        <path d="M30 -4L74 4L34 10Z" fill="#f59e0b" />
+        <circle cx="30" cy="-6" r="9" />
+        <path d="M-34 0L-70 14L-30 8Z" />
+      </g>
+    </g>
   </svg>
 );
 
@@ -287,24 +299,6 @@ const DaunJudul = ({ kanan = false }: { kanan?: boolean }) => (
     <path d="M85 45C60 5 15 5 4 30C25 50 60 62 85 45Z" fill="#2f9a45" />
     <path d="M80 50C60 85 20 85 8 62C30 45 60 38 80 50Z" fill="#1f7a3a" />
     <path d="M82 46C55 38 30 32 8 31" fill="none" stroke="#7bd36a" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
-
-// Burung enggang khas Kalimantan
-const Enggang = () => (
-  <svg viewBox="0 0 180 115" className="h-24 w-40 drop-shadow-lg md:h-32 md:w-52 animate-[terbang_4s_ease-in-out_infinite] motion-reduce:animate-none" aria-label="Burung enggang">
-    <path d="M72 65C42 40 45 9 65 8C82 9 91 35 96 48C111 25 131 7 141 18C153 31 127 60 108 70Z" fill="#202a30" stroke="#111827" strokeWidth="3" />
-    <path d="M73 64C59 40 60 21 67 17C79 23 87 48 96 58Z" fill="#39434a" />
-    <path d="M91 57C115 37 143 43 151 63C156 79 130 91 105 82L79 75Z" fill="#171d22" />
-    <path d="M104 76C121 83 140 78 151 67L157 77C143 94 122 96 106 85Z" fill="#ffffff" />
-    <path d="M48 60C25 49 10 54 5 66C17 78 34 81 58 72Z" fill="#f5a623" stroke="#9a4b0c" strokeWidth="3" />
-    <path d="M9 64C29 56 39 62 51 65L43 75C27 77 15 72 9 64Z" fill="#f9cf37" />
-    <path d="M51 57C57 42 80 42 91 55C99 67 86 83 66 83C52 81 44 69 51 57Z" fill="#111827" />
-    <circle cx="64" cy="57" r="4" fill="white" />
-    <circle cx="65" cy="57" r="2" fill="#111827" />
-    <path d="M48 47C55 30 76 29 86 44L75 47L68 42L61 50Z" fill="#f4b62e" />
-    <path d="M48 47C58 36 76 35 87 46L81 54L63 50Z" fill="#e44727" />
-    <path d="M76 82L71 97M99 82L95 97" stroke="#e5a12b" strokeWidth="4" strokeLinecap="round" />
   </svg>
 );
 
@@ -340,11 +334,6 @@ export default function Menu({
     <Hutan jenis={jenis} nama={nama} ucapan="Wah, banyak pilihan! Aku mau mulai dari mana, ya?">
       <div className="relative isolate flex min-h-[600px] w-full flex-col items-center justify-center gap-5 overflow-hidden py-8">
         <Pemandangan />
-
-        {/* Burung enggang */}
-        <div className="pointer-events-none absolute right-[8%] top-[6%] z-[3]">
-          <Enggang />
-        </div>
 
         {/* Konten menu */}
         <div className="relative z-10 flex w-full flex-col items-center gap-8">
@@ -430,6 +419,22 @@ export default function Menu({
         @keyframes melayang {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-10px); }
+        }
+      `}</style>
+      <style>{`
+        @keyframes lintasEnggang {
+          from { transform: translateX(-200px) }
+          to   { transform: translateX(1800px) }
+        }
+        @keyframes kepakSayap {
+          0%, 100% { transform: scaleY(1) }
+          50%      { transform: scaleY(.55) }
+        }
+        .enggang-tamat { animation: lintasEnggang 32s linear infinite }
+        .sayap-tamat   { animation: kepakSayap .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom }
+        @media (prefers-reduced-motion: reduce) {
+          .enggang-tamat, .sayap-tamat { animation: none }
+          .enggang-tamat { transform: translateX(1100px) }
         }
       `}</style>
     </Hutan>

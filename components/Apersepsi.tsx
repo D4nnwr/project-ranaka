@@ -273,7 +273,7 @@ export default function Apersepsi({ nama, jenis, onMenu, onMateri }: { nama: str
             Kembali
           </button>
           <button className={tombol} onClick={() => (i < tanya.length - 1 ? pindah(i + 1) : onMateri())}>
-            {i < tanya.length - 1 ? "Next" : "Ke Materi"}
+            {i < tanya.length - 1 ? "Lanjut" : "Ke Materi"}
             {i < tanya.length - 1 ? <Segitiga /> : <Buku kelas={`${ik} ml-2`} />}
           </button>
         </div>
