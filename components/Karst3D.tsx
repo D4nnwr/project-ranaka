@@ -21,7 +21,7 @@ const halangan = (x: number, z: number) =>
   ((x - TELAGA.x) / 3.8) ** 2 + ((z - TELAGA.z) / 2.8) ** 2 < 1;
 
 function buatIsiGua(scene: THREE.Scene) {
-  // tiap kelompok isi gua bisa digeser ke ruangnya sendiri
+  // tiap kelompok isi guo bisa digeser ke ruangnya sendiri
   let kini: THREE.Object3D = scene, gx = 0, gz = 0;
   const zona = (dx: number, dz: number) => {
     gx = dx;
@@ -150,7 +150,6 @@ function buatIsiGua(scene: THREE.Scene) {
     return { g, sayap };
   });
   label("Walet & kelelawar", -22, 6.6, -1);
-
   zona(-3, -4);
   for (let i = 0; i < 18; i++) bola(0.16, "#f1e6dc", -13 - i * 0.17, 0.45, -3.5 + Math.sin(i * 0.5) * 0.25);
   label("Kaki seribu", -14.5, 1.2, -3.5);
