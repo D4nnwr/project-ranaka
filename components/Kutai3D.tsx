@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createRealisticSky } from "./realisticSky";
+import { buatPemain } from "./pemain";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // posisi kamera, titik pandang, dan keterangan tiap isi wisata
 const TUR = [
@@ -14,11 +16,13 @@ const TUR = [
   { nama: "Rumah pohon", kamera: [2, 9, -55], lihat: [-14, 7, -68], teks: "Rumah pohon untuk melihat hutan dari atas." },
 ];
 
-export default function Kutai3D() {
+export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
   const wadah = useRef<HTMLDivElement>(null);
 
   const terbang = useRef<(i: number) => void>(() => {});
-  const [aktif, setAktif] = useState(0);
+  const pemain = useRef<ReturnType<typeof buatPemain> | null>(null);
+  const jalanJalan = useRef<() => void>(() => {});
+  const [aktif, setAktif] = useState(0); // -1 = mode jalan kaki
 
   useEffect(() => {
     const el = wadah.current!;
@@ -59,9 +63,37 @@ export default function Kutai3D() {
     const balok = (l: number, t: number, p: number, warna: string, x: number, y: number, z: number) =>
       benda(new THREE.BoxGeometry(l, t, p), warna, x, y, z);
 
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const peta: THREE.Texture[] = [];
+    function lukis(ukuran: number, gambar: (g: CanvasRenderingContext2D) => void) {
+      const k = document.createElement("canvas");
+      k.width = k.height = ukuran;
+      gambar(k.getContext("2d")!);
+      const t = new THREE.CanvasTexture(k);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      peta.push(t);
+      return t;
+    }
+    const bintik = (dasar: string, warna: string[], ulangX: number, ulangY: number) => {
+      const t = lukis(256, (g) => {
+        g.fillStyle = dasar;
+        g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 5000; i++) {
+          g.fillStyle = warna[i % warna.length];
+          g.fillRect(acak(i + 1) * 256, acak(i + 2) * 256, 2 + acak(i + 3) * 3, 2 + acak(i + 4) * 3);
+        }
+      });
+      t.repeat.set(ulangX, ulangY);
+      return t;
+    };
+
     // tanah dan jalan masuk
-    benda(new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), "#3f4f24", 0, 0, 0);
-    balok(7, 0.1, 80, "#8d877a", 0, 0.05, -5);
+    (benda(new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), "#ffffff", 0, 0, 0).material as THREE.MeshLambertMaterial).map =
+      bintik("#728a35", ["#8a9e3f", "#5f7a2b", "#9a9a4c", "#66812f"], 45, 45);
+    (balok(7, 0.1, 80, "#ffffff", 0, 0.03, -5).material as THREE.MeshLambertMaterial).map =
+      bintik("#a5784a", ["#8b5f38", "#c29a66", "#6f4c2e", "#b98d5c"], 2, 20);
 
     // gerbang: pilar hijau miring di kiri dan kanan
     for (const sisi of [-1, 1]) {
@@ -99,9 +131,23 @@ export default function Kutai3D() {
     // hutan hujan: batang tinggi dan tajuk berlapis
     const jumlah = 420, daunPerPohon = 14;
     const batang = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 6), bahan("#7a6a55"), jumlah);
-    const daun = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), bahan("#ffffff"), jumlah * daunPerPohon);
+    const gambarDaun = lukis(256, (g) => {
+      for (let i = 0; i < 260; i++) {
+        const a = acak(i + 5) * 6.28, r = Math.sqrt(acak(i + 6)) * 108;
+        g.fillStyle = ["#ffffff", "#d8e8c8", "#b4c8a0", "#eef6d8"][i % 4];
+        g.beginPath();
+        g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 17, 8, acak(i + 7) * 3.14, 0, 6.29);
+        g.fill();
+      }
+    });
+    const kartu = mergeGeometries([0, 1, 2].map((i) => new THREE.PlaneGeometry(2.8, 2.8).rotateX(-0.5).rotateY((i * Math.PI) / 3)));
+    const arahAtas = kartu.attributes.normal;
+    for (let i = 0; i < arahAtas.count; i++) arahAtas.setXYZ(i, 0, 1, 0); // cahaya daun jadi lembut
+    const daun = new THREE.InstancedMesh(kartu,
+      new THREE.MeshLambertMaterial({ map: gambarDaun, alphaTest: 0.5, side: THREE.DoubleSide }), jumlah * daunPerPohon);
     const o = new THREE.Object3D(), c = new THREE.Color();
-    const hijau = ["#1f3d1a", "#2f5522", "#47702a", "#668a30"];
+    const hijau = ["#4c7a26", "#659230", "#80aa3a", "#9cbf48"];
+    const batangKena: [number, number][] = [];
     for (let i = 0; i < jumlah; i++) {
       let x = (acak(i + 1) - 0.5) * 140;
       let z = -90 + acak(i + 2) * 125;
@@ -114,11 +160,12 @@ export default function Kutai3D() {
       o.scale.set(r, t, r);
       o.updateMatrix();
       batang.setMatrixAt(i, o.matrix);
+      if (t) batangKena.push([x, z]);
       for (let j = 0; j < daunPerPohon; j++) {
         const n = i * daunPerPohon + j;
         o.position.set(x + (acak(n + 7) - 0.5) * 6, t - acak(n + 8) * 4, z + (acak(n + 9) - 0.5) * 6);
         const s = t ? 0.7 + acak(n + 10) * 1.1 : 0;
-        o.scale.set(s, s * 0.55, s);
+        o.scale.setScalar(s);
         o.updateMatrix();
         daun.setMatrixAt(n, o.matrix);
         daun.setColorAt(n, c.set(hijau[Math.floor(acak(n + 11) * 4)]));
@@ -204,7 +251,42 @@ export default function Kutai3D() {
     balok(3.4, 0.2, 0.7, "#3f6b34", 4.4, 3.35, -8);
 
     // Sungai Sangkima dan jembatan gantung
-    balok(170, 0.06, 12, "#6d7f5a", 0, 0.08, -52);
+    balok(170, 0.06, 12, "#8a7a55", 0, 0.03, -52); // dasar sungai berpasir
+    for (let i = 0; i < 420; i++)
+      benda(new THREE.DodecahedronGeometry(0.08 + acak(i + 40) * 0.22), ["#6f6a58", "#a3957a", "#5a5a42"][i % 3],
+        (acak(i + 41) - 0.5) * 80, 0.06, -57.5 + acak(i + 42) * 11).scale.y = 0.35;
+    const air = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uWaktu: { value: 0 }, uMatahari: { value: matahari.position.clone().normalize() } },
+      vertexShader: `varying vec3 p; void main(){ p = (modelMatrix*vec4(position,1.0)).xyz;
+        gl_Position = projectionMatrix*viewMatrix*vec4(p,1.0); }`,
+      fragmentShader: `uniform float uWaktu; uniform vec3 uMatahari; varying vec3 p;
+        void main(){
+          vec2 q = p.xz + vec2(uWaktu*1.3, 0.0); // arus mengalir
+          vec2 g = vec2(0.0);
+          for(int i=0;i<6;i++){
+            float f = float(i), a = f*2.4;
+            vec2 d = vec2(cos(a), sin(a));
+            float k = 1.2 + f*0.9;
+            g += d * cos(dot(q,d)*k + uWaktu*(1.2+f*0.4)) * 0.07 / (1.0+f*0.35);
+          }
+          vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+          vec3 v = normalize(cameraPosition - p);
+          float fr = pow(1.0 - max(dot(n,v),0.0), 3.0);
+          float tepi = abs(p.z + 52.0) / 6.0;
+          vec3 col = mix(vec3(0.02,0.16,0.14), vec3(0.16,0.34,0.24), smoothstep(0.3,1.0,tepi));
+          col = mix(col, vec3(0.55,0.70,0.86), clamp(fr + g.x*1.2, 0.0, 1.0));
+          col += vec3(1.0,0.93,0.75) * pow(max(dot(reflect(-uMatahari,n),v),0.0), 120.0);
+          float buih = smoothstep(0.86,1.0,tepi) * (0.5 + 0.5*sin(q.x*5.0 + sin(q.x*1.7)*3.0));
+          col = mix(col, vec3(0.9,0.95,0.92), buih*0.6);
+          gl_FragColor = vec4(col, clamp(mix(0.82, 0.45, smoothstep(0.4,1.0,tepi)) + fr + buih*0.3, 0.0, 1.0));
+          #include <colorspace_fragment>
+        }`,
+    });
+    const sungai = new THREE.Mesh(new THREE.PlaneGeometry(170, 12).rotateX(-Math.PI / 2), air);
+    sungai.position.set(0, 0.16, -52);
+    scene.add(sungai);
     for (let i = 0; i < 40; i++)
       benda(new THREE.DodecahedronGeometry(0.3 + acak(i + 8) * 0.6), "#7b776c", (acak(i + 9) - 0.5) * 70, 0.2, i % 2 ? -46.2 : -57.8);
     const lengkung = (z: number) => 2.2 - Math.sin(((z + 45) / -14) * Math.PI) * 0.8;
@@ -333,6 +415,54 @@ export default function Kutai3D() {
     lebat.castShadow = true;
     utan.add(lebat);
 
+    // rumput, bunga, dan batu
+    const helaiRumput = mergeGeometries([-1, 0, 1].map((s) => {
+      const g = new THREE.ConeGeometry(0.035, 0.7, 3).translate(0, 0.35, 0).rotateZ(-s * 0.35);
+      return g.translate(s * 0.07, 0, s * 0.04);
+    }));
+    const tegak = helaiRumput.attributes.normal;
+    for (let i = 0; i < tegak.count; i++) tegak.setXYZ(i, 0, 1, 0);
+    const rumput = new THREE.InstancedMesh(helaiRumput, new THREE.MeshLambertMaterial(), 26000);
+    for (let i = 0; i < 26000; i++) {
+      const x = (acak(i + 900) - 0.5) * 90, z = -85 + acak(i + 901) * 122;
+      const kosong = Math.abs(x) < 3.7 || (z > 7.5 && z < 20.5) || (z > -59 && z < -45);
+      o.position.set(x, 0, z);
+      o.rotation.set(0, acak(i + 902) * 6.28, 0);
+      o.scale.setScalar(kosong ? 0 : 0.6 + acak(i + 903));
+      o.updateMatrix();
+      rumput.setMatrixAt(i, o.matrix);
+      rumput.setColorAt(i, c.set(["#8fae42", "#a9c255", "#c9c873", "#6f9434"][i % 4]));
+    }
+    rumput.receiveShadow = true;
+    scene.add(rumput);
+    for (let i = 0; i < 260; i++) {
+      const x = (acak(i + 950) - 0.5) * 70, z = -80 + acak(i + 951) * 112;
+      if (Math.abs(x) < 4 || (z > 7 && z < 21)) continue;
+      if (i % 2) benda(new THREE.DodecahedronGeometry(0.15 + acak(i) * 0.35), "#8a8a86", x, 0.1, z);
+      else benda(new THREE.SphereGeometry(0.09, 8, 6), i % 4 ? "#f4f1e4" : "#f2c230", x, 0.55, z);
+    }
+
+    // tanjakan menuju jembatan
+    for (let i = 0; i <= 6; i++) {
+      balok(2.6, 0.14, 0.7, "#80593a", 0, 0.45 + i * 0.29, -41 - i * 0.65);
+      balok(2.6, 0.14, 0.7, "#80593a", 0, 0.1 + i * 0.35, -63.2 + i * 0.65);
+    }
+    const lantai = (x: number, z: number) => {
+      if (Math.abs(x) > 42 || z < -90 || z > 32) return null;
+      if (Math.abs(x) < 1.2 && z <= -41 && z >= -63) {
+        if (z > -45) return THREE.MathUtils.lerp(0.45, 2.27, (-41 - z) / 4);
+        if (z < -59) return THREE.MathUtils.lerp(0.1, 2.27, (z + 63) / 4);
+        return 2.27 - Math.sin(((z + 45) / -14) * Math.PI) * 0.8;
+      }
+      if (z < -45.5 && z > -58.5) return null; // sungai
+      if (z > 5.5 && z < 6.5 && Math.abs(x) > 1.8) return null; // pagar
+      if (Math.hypot(x - 16, z + 28) < 5.8) return null; // ulin
+      if (batangKena.some(([px, pz]) => Math.hypot(x - px, z - pz) < 0.7)) return null;
+      return Math.abs(x) < 2.1 && z < 4.3 && z > -45 ? 0.38 : 0.1;
+    };
+    const karakter = buatPemain(scene, camera, kontrol, lantai, [0, 0.38, 2], jenis);
+    pemain.current = karakter;
+
     const ukur = () => {
       const { clientWidth: w, clientHeight: h } = el;
       renderer.setSize(w, h);
@@ -349,11 +479,22 @@ export default function Kutai3D() {
       tujuan.fromArray(TUR[i].kamera);
       pandang.fromArray(TUR[i].lihat);
       bergerak = true;
+      karakter.berhenti();
       setAktif(i);
     };
     kontrol.addEventListener("start", () => { bergerak = false; });
 
+    jalanJalan.current = () => {
+      bergerak = false;
+      karakter.mulai();
+      setAktif(-1);
+    };
+    let sebelum = 0;
+
     renderer.setAnimationLoop((ms) => {
+      air.uniforms.uWaktu.value = ms / 1000;
+      karakter.update(Math.min((ms - sebelum) / 1000, 0.05));
+      sebelum = ms;
       if (bergerak) {
         camera.position.lerp(tujuan, 0.05);
         kontrol.target.lerp(pandang, 0.05);
@@ -368,6 +509,8 @@ export default function Kutai3D() {
       renderer.setAnimationLoop(null);
       pengamat.disconnect();
       kontrol.dispose();
+      karakter.lepasKontrol();
+      peta.forEach((t) => t.dispose());
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); obj.material.dispose(); }
       });
@@ -376,14 +519,18 @@ export default function Kutai3D() {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [jenis]);
 
   return (
     <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       <div ref={wadah} className="min-h-0 w-full flex-1 touch-none overflow-hidden" />
       <div className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-2">
-        <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">{TUR[aktif].teks}</p>
+        <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">{aktif < 0 ? "Jalan: WASD atau panah. Lari: Shift. Geser mouse untuk memutar kamera." : TUR[aktif].teks}</p>
         <div className="flex flex-wrap justify-center gap-1.5">
+          <button onClick={() => jalanJalan.current()}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${aktif < 0 ? "bg-lime-600" : "bg-amber-700"}`}>
+            Jalan-jalan
+          </button>
           {TUR.map((t, i) => (
             <button key={t.nama} onClick={() => terbang.current(i)}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${i === aktif ? "bg-lime-600" : "bg-green-800"}`}>
