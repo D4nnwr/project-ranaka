@@ -4,6 +4,8 @@ import LabuanCermin3D from "./LabuanCermin3D";
 import Karst3D from "./Karst3D";
 import Kutai3D from "./Kutai3D";
 import Pampang3D from "./Pampang3D";
+import Museum3D from "./Museum3D";
+import Bangkirai3D from "./Bangkirai3D";
 import { useEffect, useMemo, useState } from "react";
 import Pion, { type Karakter } from "./Pion";
 import Pemandu from "./Pemandu";
@@ -228,7 +230,7 @@ export default function Petualangan() {
             <Globe />
             Lihat foto 360°
           </button>
-              {(["derawan", "labuan-cermin", "karst"].includes(d.id) || ["Taman Nasional Kutai", "Desa Budaya Pampang"].includes(d.nama)) && (
+              {(["derawan", "labuan-cermin", "karst"].includes(d.id) || ["Taman Nasional Kutai", "Desa Budaya Pampang", "Museum Mulawarman", "Bukit Bangkirai"].includes(d.nama)) && (
             <button className={`${tombol} mt-2 w-full`} onClick={() => setBuka3D(true)}>
               Jelajah 3D
             </button>
@@ -324,14 +326,28 @@ export default function Petualangan() {
         </div>
       )}
             {buka3D && (
-        <div className="absolute inset-0 z-50 flex flex-col gap-2 bg-black p-2 sm:p-3">
-          <button className={`${tombol} mr-14 self-end sm:mr-16`} onClick={() => setBuka3D(false)}>
-            Tutup
-            <Silang />
-          </button>
-        {d.nama === "Desa Budaya Pampang" ? <Pampang3D /> : d.nama === "Taman Nasional Kutai" ? <Kutai3D /> : d.id === "derawan" ? <Derawan3D /> : d.id === "karst" ? <Karst3D /> : <LabuanCermin3D />}
-        </div>
-      )}
+  <div className="absolute inset-0 z-50 flex flex-col gap-2 bg-black p-2 sm:p-3">
+    <button className={`${tombol} mr-14 self-end sm:mr-16`} onClick={() => setBuka3D(false)}>
+      Tutup
+      <Silang />
+    </button>
+    {d.nama === "Taman Nasional Kutai" ? (
+      <Kutai3D jenis={jenis} />
+    ) : d.nama === "Desa Budaya Pampang" ? (
+      <Pampang3D jenis={jenis} />
+    ) : d.nama === "Museum Mulawarman" ? (
+      <Museum3D jenis={jenis} />
+    ) : d.nama === "Bukit Bangkirai" ? (
+      <Bangkirai3D jenis={jenis} />
+    ) : d.id === "derawan" ? (
+      <Derawan3D jenis={jenis} />
+    ) : d.id === "karst" ? (
+      <Karst3D jenis={jenis} />
+    ) : (
+      <LabuanCermin3D jenis={jenis} />
+    )}
+  </div>
+)}
       {buka360 && (
         <div className="absolute inset-0 z-50 flex flex-col gap-2 bg-black p-2 sm:p-3">
           <button className={`${tombol} mr-14 self-end sm:mr-16`} onClick={() => setBuka360(false)}>

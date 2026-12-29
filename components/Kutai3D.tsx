@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 // posisi kamera, titik pandang, dan keterangan tiap isi wisata
 const TUR = [
   { nama: "Gerbang", kamera: [3, 7, 30], lihat: [0, 5, 0], teks: "Pintu masuk dari Jl. Ahmad Yani." },
+  { nama: "Enggang", kamera: [0, 6.5, -6.5], lihat: [5.2, 5.6, -12], teks: "Burung enggang, burung berparuh besar yang dihormati masyarakat Dayak." },
   { nama: "Orang utan", kamera: [-6, 8, 23], lihat: [-10, 7.5, 9], teks: "Orang utan Kalimantan, penghuni hutan Kutai." },
   { nama: "Jalur kayu", kamera: [2.5, 6, 0], lihat: [0, 1.5, -20], teks: "Jalur kayu untuk menjelajah hutan." },
   { nama: "Ulin raksasa", kamera: [1, 9, -15], lihat: [16, 7, -28], teks: "Ulin berusia sekitar 1.000 tahun, diameternya sekitar 2,47 meter." },
@@ -27,11 +28,11 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
   useEffect(() => {
     const el = wadah.current!;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog("#9fb8a4", 45, 150);
+    scene.fog = new THREE.FogExp2("#b9cdbf", 0.0085);
     const camera = new THREE.PerspectiveCamera(55, 1, 0.5, 500);
     camera.position.set(3, 7, 30);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
     renderer.shadowMap.enabled = true;
     el.appendChild(renderer.domElement);
 
@@ -40,21 +41,22 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
     kontrol.enablePan = false;
     kontrol.minDistance = 4;
     kontrol.maxDistance = 45;
-    kontrol.maxPolarAngle = Math.PI / 2.05;
+    kontrol.maxPolarAngle = Math.PI / 1.9;
 
     scene.add(createRealisticSky({ coverage: 0.5 }));
-    scene.add(new THREE.HemisphereLight("#dff0ff", "#33421f", 1.3));
-    const matahari = new THREE.DirectionalLight("#fff0c4", 2.2);
+    scene.add(new THREE.HemisphereLight("#dff0ff", "#36502a", 1.6));
+    const matahari = new THREE.DirectionalLight("#ffe9bd", 2.4);
     matahari.position.set(20, 40, 25);
     matahari.castShadow = true;
     matahari.shadow.mapSize.set(2048, 2048);
     Object.assign(matahari.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35 });
+    matahari.shadow.bias = -0.0008;
     scene.add(matahari);
 
     const acak = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
     const bahan = (warna: string) => new THREE.MeshLambertMaterial({ color: warna, flatShading: true });
     function benda(g: THREE.BufferGeometry, warna: string, x: number, y: number, z: number, induk: THREE.Object3D = scene) {
-      const m = new THREE.Mesh(g, bahan(warna));
+      const m = new THREE.Mesh(g, KAYU.has(warna) ? bahanKayu(warna) : bahan(warna));
       m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true;
       induk.add(m);
@@ -89,8 +91,33 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       return t;
     };
 
+    // serat kayu dan kulit pohon (terang, supaya warna aslinya tetap keluar)
+    const serat = (tegak: boolean, ulangX: number, ulangY: number) => {
+      const t = lukis(256, (g) => {
+        g.fillStyle = "#d9d4cc";
+        g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1500; i++) {
+          g.fillStyle = ["#8f867a", "#ffffff", "#6d6459", "#b9c2a4"][i % 4];
+          const pj = 8 + acak(i + 3) * 42, lb = 1 + acak(i + 4) * 2.5;
+          g.fillRect(acak(i + 1) * 256, acak(i + 2) * 256, tegak ? lb : pj, tegak ? pj : lb);
+        }
+      });
+      t.repeat.set(ulangX, ulangY);
+      return t;
+    };
+    const teksPapan = serat(false, 1, 1), teksKulit = serat(true, 3, 7);
+    const KAYU = new Set(["#7a5533", "#8a6440", "#4f3823", "#6b4a2b", "#80593a", "#5a3f28", "#6e5236", "#a9794a", "#5d3b24", "#4d4034", "#5a4630"]);
+    const bahanKayu = (warna: string) => new THREE.MeshStandardMaterial({ color: warna, map: teksPapan, bumpMap: teksPapan, bumpScale: 2, roughness: 0.95 });
+    const bahanKulit = (warna: string) => new THREE.MeshStandardMaterial({ color: warna, map: teksKulit, bumpMap: teksKulit, bumpScale: 4, roughness: 1 });
+    const halus = THREE.MathUtils.smoothstep;
+    const bukit = (x: number, z: number) => halus(Math.hypot(x, z + 30), 80, 140) * (17 + Math.sin(x * 0.06) * 6 + Math.cos(z * 0.08) * 5);
+
     // tanah dan jalan masuk
-    (benda(new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), "#ffffff", 0, 0, 0).material as THREE.MeshLambertMaterial).map =
+    const tanah = new THREE.PlaneGeometry(320, 320, 160, 160).rotateX(-Math.PI / 2);
+    const titikTanah = tanah.attributes.position;
+    for (let i = 0; i < titikTanah.count; i++) titikTanah.setY(i, bukit(titikTanah.getX(i), titikTanah.getZ(i)));
+    tanah.computeVertexNormals();
+    (benda(tanah, "#ffffff", 0, 0, 0).material as THREE.MeshLambertMaterial).map =
       bintik("#728a35", ["#8a9e3f", "#5f7a2b", "#9a9a4c", "#66812f"], 45, 45);
     (balok(7, 0.1, 80, "#ffffff", 0, 0.03, -5).material as THREE.MeshLambertMaterial).map =
       bintik("#a5784a", ["#8b5f38", "#c29a66", "#6f4c2e", "#b98d5c"], 2, 20);
@@ -129,24 +156,45 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
     (papan.material as THREE.MeshLambertMaterial).map = tekstur;
 
     // hutan hujan: batang tinggi dan tajuk berlapis
-    const jumlah = 420, daunPerPohon = 14;
-    const batang = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 6), bahan("#7a6a55"), jumlah);
+    const jumlah = 420, daunPerPohon = 24;
+    const batang = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 10), bahanKulit("#8d7a62"), jumlah);
     const gambarDaun = lukis(256, (g) => {
-      for (let i = 0; i < 260; i++) {
+      for (let i = 0; i < 160; i++) {
         const a = acak(i + 5) * 6.28, r = Math.sqrt(acak(i + 6)) * 108;
         g.fillStyle = ["#ffffff", "#d8e8c8", "#b4c8a0", "#eef6d8"][i % 4];
         g.beginPath();
-        g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 17, 8, acak(i + 7) * 3.14, 0, 6.29);
+        const x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, s = acak(i + 7) * 3.14;
+        g.ellipse(x, y, 19, 7.5, s, 0, 6.29);
         g.fill();
+        g.strokeStyle = "#90a878";
+        g.beginPath();
+        g.moveTo(x - Math.cos(s) * 17, y - Math.sin(s) * 17);
+        g.lineTo(x + Math.cos(s) * 17, y + Math.sin(s) * 17);
+        g.stroke();
       }
     });
-    const kartu = mergeGeometries([0, 1, 2].map((i) => new THREE.PlaneGeometry(2.8, 2.8).rotateX(-0.5).rotateY((i * Math.PI) / 3)));
+    const kartu = mergeGeometries([0, 1, 2].map((i) => new THREE.PlaneGeometry(2.3, 2.3).rotateX(-0.5).rotateY((i * Math.PI) / 3)));
     const arahAtas = kartu.attributes.normal;
     for (let i = 0; i < arahAtas.count; i++) arahAtas.setXYZ(i, 0, 1, 0); // cahaya daun jadi lembut
-    const daun = new THREE.InstancedMesh(kartu,
-      new THREE.MeshLambertMaterial({ map: gambarDaun, alphaTest: 0.5, side: THREE.DoubleSide }), jumlah * daunPerPohon);
+    const waktu = { value: 0 };
+    function berangin<T extends THREE.Material>(m: T): T {
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uWaktu = waktu;
+        sh.vertexShader = "uniform float uWaktu;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+          `#include <begin_vertex>
+          float fase = instanceMatrix[3].x*0.35 + instanceMatrix[3].z*0.27;
+          transformed.x += sin(uWaktu*1.4 + fase + position.y*2.0)*0.07;
+          transformed.z += cos(uWaktu*1.1 + fase)*0.05;`);
+        // sisi belakang daun tetap kena cahaya, tidak jadi hitam
+        sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>",
+          "#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif");
+      };
+      return m;
+    }
+    const bahanDaun = berangin(new THREE.MeshLambertMaterial({ map: gambarDaun, alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#0d1a06" }));
+    const daun = new THREE.InstancedMesh(kartu, bahanDaun, jumlah * daunPerPohon);
     const o = new THREE.Object3D(), c = new THREE.Color();
-    const hijau = ["#4c7a26", "#659230", "#80aa3a", "#9cbf48"];
+    const hijau = ["#2f5c22", "#44762a", "#5e8c33", "#7fa644"];
     const batangKena: [number, number][] = [];
     for (let i = 0; i < jumlah; i++) {
       let x = (acak(i + 1) - 0.5) * 140;
@@ -163,8 +211,10 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       if (t) batangKena.push([x, z]);
       for (let j = 0; j < daunPerPohon; j++) {
         const n = i * daunPerPohon + j;
-        o.position.set(x + (acak(n + 7) - 0.5) * 6, t - acak(n + 8) * 4, z + (acak(n + 9) - 0.5) * 6);
-        const s = t ? 0.7 + acak(n + 10) * 1.1 : 0;
+        const rambat = j > 19; // tanaman rambat menempel di batang
+        const lebar = rambat ? 0.8 : 6.5;
+        o.position.set(x + (acak(n + 7) - 0.5) * lebar, rambat ? 1.5 + acak(n + 8) * (t - 3) : t + 1 - acak(n + 8) * 5, z + (acak(n + 9) - 0.5) * lebar);
+        const s = t ? (rambat ? 0.35 : 0.7) + acak(n + 10) * (rambat ? 0.35 : 0.9) : 0;
         o.scale.setScalar(s);
         o.updateMatrix();
         daun.setMatrixAt(n, o.matrix);
@@ -172,7 +222,7 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       }
     }
     // semak di lantai hutan
-    const semak = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), bahan("#ffffff"), 1800);
+    const semak = new THREE.InstancedMesh(kartu, bahanDaun, 1800);
     for (let i = 0; i < 1800; i++) {
       let x = (acak(i + 20) - 0.5) * 110;
       if (Math.abs(x) < 4.5) x += x < 0 ? -5 : 5;
@@ -180,7 +230,7 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       if (z > 6) { z = 22 + (z - 6) * 0.4; if (Math.abs(x) < 26) x += x < 0 ? -26 : 26; }
       const s = z > -58 && z < -46 ? 0 : 0.25 + acak(i + 22) * 0.7;
       o.position.set(x, s * 0.4, z);
-      o.scale.set(s, s * 0.7, s);
+      o.scale.set(s * 0.9, s * 0.75, s * 0.9);
       o.updateMatrix();
       semak.setMatrixAt(i, o.matrix);
       semak.setColorAt(i, c.set(hijau[Math.floor(acak(i + 23) * 4)]));
@@ -299,19 +349,48 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
     }
     for (const z of [-44.6, -59.4]) for (const x of [-1.6, 1.6]) balok(0.45, 4.4, 0.45, "#4f3823", x, 2.2, z);
 
-    // ulin raksasa dengan akar dan pagar pengaman
-    benda(new THREE.CylinderGeometry(2, 2.7, 20, 14), "#6e5a48", 16, 10, -28);
-    for (let i = 0; i < 9; i++) {
-      const sudut = (i / 9) * Math.PI * 2;
-      const akar = balok(3, 1.6, 0.5, "#5f4c3c", 16 + Math.cos(sudut) * 3, 0.6, -28 + Math.sin(sudut) * 3);
-      akar.rotation.set(0, -sudut, -0.35);
+    // ulin raksasa dengan akar banir, dahan, tajuk, dan pagar pengaman
+    const kulitUlin = bahanKulit("#7a6250");
+    function kayuBulat(a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, m: THREE.Material) {
+      const arah = b.clone().sub(a);
+      const k = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, arah.length(), 14), m);
+      k.position.copy(a).addScaledVector(arah, 0.5);
+      k.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah.normalize());
+      k.castShadow = k.receiveShadow = true;
+      scene.add(k);
     }
-    for (let i = 0; i < 26; i++)
-      benda(new THREE.IcosahedronGeometry(2 + acak(i + 80) * 1.5, 1), i % 2 ? "#33591f" : "#4a7529",
-        16 + (acak(i + 81) - 0.5) * 11, 19 + acak(i + 82) * 4, -28 + (acak(i + 83) - 0.5) * 11);
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    kayuBulat(V(16, 0, -28), V(16, 21, -28), 2.5, 1.7, kulitUlin);
+    const sirip = new THREE.Shape().moveTo(0, 0).lineTo(3.4, 0).quadraticCurveTo(1, 0.8, 0.3, 5.5).lineTo(0, 5.5);
+    const geoSirip = new THREE.ExtrudeGeometry(sirip, { depth: 0.3, bevelEnabled: false }).translate(1.6, 0, -0.15);
+    for (let i = 0; i < 9; i++) {
+      const akar = new THREE.Mesh(geoSirip, kulitUlin);
+      akar.position.set(16, 0, -28);
+      akar.rotation.y = (i / 9) * Math.PI * 2;
+      akar.castShadow = akar.receiveShadow = true;
+      scene.add(akar);
+    }
+    const tajukUlin = new THREE.InstancedMesh(kartu, bahanDaun, 9 * 90);
+    for (let i = 0; i < 9; i++) {
+      const sudut = (i / 9) * Math.PI * 2, jauhnya = i ? 4 + acak(i + 80) * 3 : 0;
+      const ujung = V(16 + Math.cos(sudut) * jauhnya, 21 + acak(i + 81) * 5, -28 + Math.sin(sudut) * jauhnya);
+      kayuBulat(V(16, 15 + acak(i + 82) * 5, -28), ujung, 0.6, 0.15, kulitUlin);
+      for (let j = 0; j < 90; j++) {
+        const n = i * 90 + j;
+        o.position.set(ujung.x + (acak(n + 83) - 0.5) * 6, ujung.y + (acak(n + 84) - 0.5) * 3, ujung.z + (acak(n + 85) - 0.5) * 6);
+        o.scale.setScalar(0.7 + acak(n + 86) * 0.8);
+        o.rotation.set(0, acak(n + 87) * 6.28, 0);
+        o.updateMatrix();
+        tajukUlin.setMatrixAt(n, o.matrix);
+        tajukUlin.setColorAt(n, c.set(["#24491d", "#35662f", "#4a7529"][n % 3]));
+      }
+    }
+    scene.add(tajukUlin);
     for (let i = 0; i < 20; i++) {
-      const sudut = (i / 20) * Math.PI * 2;
-      balok(0.2, 1.2, 0.2, "#8a6440", 16 + Math.cos(sudut) * 5.6, 0.6, -28 + Math.sin(sudut) * 5.6);
+      const sudut = (i / 20) * Math.PI * 2, lanjut = ((i + 1) / 20) * Math.PI * 2;
+      const tiang = V(16 + Math.cos(sudut) * 5.6, 0, -28 + Math.sin(sudut) * 5.6);
+      balok(0.2, 1.2, 0.2, "#8a6440", tiang.x, 0.6, tiang.z);
+      kayuBulat(V(tiang.x, 1, tiang.z), V(16 + Math.cos(lanjut) * 5.6, 1, -28 + Math.sin(lanjut) * 5.6), 0.05, 0.05, bahanKayu("#8a6440"));
     }
 
     // rumah pohon
@@ -447,6 +526,163 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       balok(2.6, 0.14, 0.7, "#80593a", 0, 0.45 + i * 0.29, -41 - i * 0.65);
       balok(2.6, 0.14, 0.7, "#80593a", 0, 0.1 + i * 0.35, -63.2 + i * 0.65);
     }
+    // ---------- hutan jauh di perbukitan ----------
+    const jauh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), 2800);
+    for (let i = 0; i < 2800; i++) {
+      const a = acak(i + 1100) * 6.28, d = 76 + acak(i + 1101) * 72, x = Math.cos(a) * d, z = -30 + Math.sin(a) * d;
+      const sk = Math.abs(z - 14) < 9 && Math.abs(x) < 90 ? 0 : 2 + acak(i + 1102) * 2.5;
+      o.position.set(x, bukit(x, z) + sk, z);
+      o.rotation.set(0, acak(i) * 6.28, 0);
+      o.scale.set(sk, sk * (1 + acak(i + 1103)), sk);
+      o.updateMatrix();
+      jauh.setMatrixAt(i, o.matrix);
+      jauh.setColorAt(i, c.set(hijau[i % 4]));
+    }
+    scene.add(jauh);
+
+    // ---------- pakis di kiri kanan jalur ----------
+    const pelepah = mergeGeometries(Array.from({ length: 9 }, (_, i) => {
+      const d = new THREE.PlaneGeometry(2.2, 0.5, 10, 2).translate(1.1, 0, 0).rotateX(-Math.PI / 2);
+      const p = d.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const u = p.getX(k) / 2.2;
+        p.setZ(k, p.getZ(k) * Math.sin(Math.PI * Math.min(u * 0.9 + 0.08, 1)));
+        p.setY(k, u * 1.8 - u * u * 1.6);
+      }
+      return d.rotateY((i / 9) * Math.PI * 2);
+    }));
+    pelepah.computeVertexNormals();
+    const pakis = new THREE.InstancedMesh(pelepah, berangin(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: "#0b1605" })), 700);
+    for (let i = 0; i < 700; i++) {
+      const x = (acak(i + 1200) < 0.5 ? -1 : 1) * (3.2 + acak(i + 1201) * 22), z = -85 + acak(i + 1202) * 90;
+      const kosong = (z > -61 && z < -43) || Math.hypot(x - 16, z + 28) < 6;
+      o.position.set(x, 0.1, z);
+      o.rotation.set(0, acak(i + 1203) * 6.28, 0);
+      o.scale.setScalar(kosong ? 0 : 0.35 + acak(i + 1204) * 0.7);
+      o.updateMatrix();
+      pakis.setMatrixAt(i, o.matrix);
+      pakis.setColorAt(i, c.set(["#578a2b", "#76a838", "#3f7326"][i % 3]));
+    }
+    scene.add(pakis);
+
+    // ---------- liana, batang tumbang, dan jamur ----------
+    const bahanLiana = new THREE.MeshLambertMaterial({ color: "#4d4a2c" });
+    batangKena.filter(([x]) => Math.abs(x) < 16).slice(0, 30).forEach(([x, z], i) => {
+      const sisi = x < 0 ? 1 : -1;
+      const kurva = new THREE.CatmullRomCurve3([V(x, 9, z), V(x + sisi * 1.2, 5, z + 0.5), V(x + sisi * 2, 6.5 + acak(i), z + 1.5), V(x + sisi * 0.5, 0, z + 2)]);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(kurva, 24, 0.05 + acak(i + 5) * 0.06, 5), bahanLiana));
+    });
+    for (const [x, z, a] of [[-7, -18, 0.6], [7.5, -4, -0.9], [-8, -36, 0.2]]) {
+      const ax = Math.cos(a) * 2.5, az = Math.sin(a) * 2.5;
+      kayuBulat(V(x - ax, 0.45, z - az), V(x + ax, 0.45, z + az), 0.55, 0.4, bahanKulit("#6f5a42"));
+      for (let i = 0; i < 8; i++) {
+        const u = (acak(i + x + 50) - 0.5) * 1.6;
+        benda(new THREE.SphereGeometry(0.1 + acak(i + 9) * 0.14, 8, 5, 0, 6.29, 0, 1.57), i % 2 ? "#d9822b" : "#e9dfc6", x + ax * u, 0.92, z + az * u).scale.y = 0.6;
+      }
+    }
+
+    // ---------- suasana: sinar matahari, kabut, daun gugur ----------
+    const gradasi = lukis(128, (g) => {
+      const gr = g.createLinearGradient(0, 0, 128, 0);
+      gr.addColorStop(0, "rgba(255,240,190,0)"); gr.addColorStop(0.5, "rgba(255,240,190,1)"); gr.addColorStop(1, "rgba(255,240,190,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    });
+    const bahanSinar = new THREE.MeshBasicMaterial({ map: gradasi, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (let i = 0; i < 12; i++) {
+      const sinar = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + acak(i + 1300) * 2.5, 26), bahanSinar);
+      sinar.position.set((acak(i + 1301) - 0.5) * 34, 10, -75 + acak(i + 1302) * 70);
+      sinar.rotation.set(-0.3, acak(i + 1303) - 0.5, -0.45);
+      scene.add(sinar);
+    }
+    const asap = lukis(128, (g) => {
+      const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, "rgba(230,240,232,0.8)"); gr.addColorStop(1, "rgba(230,240,232,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    });
+    const kabut = Array.from({ length: 16 }, (_, i) => {
+      const kb = new THREE.Sprite(new THREE.SpriteMaterial({ map: asap, transparent: true, opacity: 0.18, depthWrite: false }));
+      kb.position.set((acak(i + 1400) - 0.5) * 70, 1 + acak(i + 1401) * 2, -59 + acak(i + 1402) * 14);
+      kb.scale.set(10 + acak(i + 1403) * 10, 3.5, 1);
+      scene.add(kb);
+      return kb;
+    });
+    const gugur = new THREE.InstancedMesh(new THREE.CircleGeometry(0.11, 5).scale(1, 0.55, 1),
+      new THREE.MeshLambertMaterial({ color: "#c6a43e", side: THREE.DoubleSide }), 140);
+    gugur.frustumCulled = false;
+    scene.add(gugur);
+
+    // ---------- kupu-kupu ----------
+    const geoSayap = new THREE.CircleGeometry(1, 12).scale(0.5, 0.5, 1).translate(0.5, 0, 0).rotateX(-Math.PI / 2);
+    function sayapKepak(induk: THREE.Object3D, lebar: number, dalam: number, warna: string) {
+      return [1, -1].map((sisi) => {
+        const poros = new THREE.Group();
+        const m = new THREE.Mesh(geoSayap, new THREE.MeshLambertMaterial({ color: warna, side: THREE.DoubleSide }));
+        m.scale.set(lebar, 1, dalam);
+        poros.add(m);
+        poros.scale.x = sisi;
+        induk.add(poros);
+        return poros;
+      });
+    }
+    const kupu = Array.from({ length: 16 }, (_, i) => {
+      const g = new THREE.Group();
+      scene.add(g);
+      return { g, sayap: sayapKepak(g, 0.25, 0.3, ["#f2b824", "#4db6e8", "#ffffff", "#e8702a"][i % 4]),
+        x: (acak(i + 1500) - 0.5) * 10, y: 1.2 + acak(i + 1501) * 2.5, z: 2 - acak(i + 1502) * 44 };
+    });
+
+    // ---------- burung enggang: paruh besar, tanduk, ekor putih bergaris hitam ----------
+    function enggang(skala: number, terbangDia: boolean) {
+      const g = new THREE.Group();
+      g.scale.setScalar(skala);
+      scene.add(g);
+      const hitam = "#161514";
+      const lonjong = (w: string, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
+        const m = benda(new THREE.SphereGeometry(1, 16, 12), w, x, y, z, g);
+        m.scale.set(rx, ry, rz);
+        return m;
+      };
+      lonjong(hitam, 0, 0, 0, 0.34, 0.36, 0.7);
+      lonjong("#f2eee4", 0, -0.18, -0.25, 0.25, 0.22, 0.4); // perut putih
+      lonjong(hitam, 0, 0.38, 0.5, 0.17, 0.3, 0.19).rotation.x = 0.5; // leher
+      lonjong(hitam, 0, 0.62, 0.68, 0.21, 0.2, 0.23);
+      for (const sisi of [-1, 1]) lonjong("#c62f1e", sisi * 0.17, 0.66, 0.78, 0.05, 0.05, 0.05); // mata
+      const lengkungParuh = (y: number, r: number, w: string, pj: number) => {
+        const bentuk = new THREE.ConeGeometry(r, pj, 10, 6).rotateX(Math.PI / 2);
+        const p = bentuk.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const u = p.getZ(i) / pj + 0.5;
+          p.setY(i, p.getY(i) - u * u * 0.22);
+        }
+        bentuk.computeVertexNormals();
+        benda(bentuk, w, 0, y, 0.84 + pj / 2, g);
+      };
+      lengkungParuh(0.6, 0.13, "#f4c531", 0.85);
+      lengkungParuh(0.74, 0.11, "#e8701c", 0.5); // tanduk di atas paruh
+      for (const [w, z, pj] of [["#f2eee4", -0.95, 0.5], [hitam, -1.32, 0.28], ["#f2eee4", -1.6, 0.3]] as const)
+        benda(new THREE.BoxGeometry(0.34, 0.05, pj), w, 0, -0.02, z, g);
+      let sayap: THREE.Group[] = [];
+      if (terbangDia) {
+        sayap = sayapKepak(g, 2, 0.8, hitam);
+      } else {
+        for (const sisi of [-1, 1]) {
+          lonjong("#232220", sisi * 0.31, 0.03, -0.1, 0.07, 0.24, 0.62);
+          benda(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 6), "#6b6252", sisi * 0.13, -0.42, 0.05, g); // kaki
+        }
+      }
+      return { g, sayap };
+    }
+    // sepasang enggang bertengger dekat jalur
+    kayuBulat(V(11, 5.6, -13), V(3.8, 4.9, -11.6), 0.3, 0.14, bahanKulit("#6f5a42"));
+    kayuBulat(V(11.3, 0, -13.2), V(11, 9, -13), 0.55, 0.4, bahanKulit("#8d7a62"));
+    const bertengger = [[4.6, 5.53, -11.75, 0.9, -0.9], [6.3, 5.66, -12.1, 0.75, 0.5]].map(([x, y, z, sk, arah]) => {
+      const e = enggang(sk, false);
+      e.g.position.set(x, y, z);
+      e.g.rotation.y = arah;
+      return e;
+    });
+    const terbangEnggang = [0, 1, 2].map(() => enggang(1.2, true));
+
     const lantai = (x: number, z: number) => {
       if (Math.abs(x) > 42 || z < -90 || z > 32) return null;
       if (Math.abs(x) < 1.2 && z <= -41 && z >= -63) {
@@ -501,6 +737,31 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
         if (camera.position.distanceTo(tujuan) < 0.1) bergerak = false;
       }
       utan.rotation.z = Math.sin(ms / 900) * 0.05;
+      const t = ms / 1000;
+      waktu.value = t;
+      for (let i = 0; i < 140; i++) {
+        const v = 0.5 + acak(i + 1600);
+        o.position.set((acak(i + 1601) - 0.5) * 30 + Math.sin(t * v + i), 14 - ((acak(i + 1602) * 14 + t * v) % 14), 4 - acak(i + 1603) * 70 + Math.cos(t * 0.7 + i));
+        o.rotation.set(t * v + i, t + i, i);
+        o.scale.setScalar(1);
+        o.updateMatrix();
+        gugur.setMatrixAt(i, o.matrix);
+      }
+      gugur.instanceMatrix.needsUpdate = true;
+      kupu.forEach((k, i) => {
+        const a = t * 0.6 + i * 2;
+        k.g.position.set(k.x + Math.cos(a) * 1.4, k.y + Math.sin(t * 2 + i) * 0.35, k.z + Math.sin(a * 1.3) * 1.4);
+        k.g.rotation.y = -a;
+        k.sayap.forEach((s, j) => (s.rotation.z = (j ? -1 : 1) * Math.sin(t * 14 + i) * 0.9));
+      });
+      terbangEnggang.forEach((e, i) => {
+        const a = t * 0.2 + i * 0.45;
+        e.g.position.set(Math.cos(a) * 24, 19 + Math.sin(t * 0.7 + i) * 1.2 + i * 1.3, -22 + Math.sin(a) * 30);
+        e.g.rotation.y = Math.atan2(-Math.sin(a) * 24, Math.cos(a) * 30);
+        e.sayap.forEach((s, j) => (s.rotation.z = (j ? -1 : 1) * Math.sin(t * 4 + i) * 0.55));
+      });
+      bertengger.forEach((e, i) => (e.g.rotation.x = Math.max(0, Math.sin(t * 0.9 + i * 2)) * 0.12));
+      kabut.forEach((kb, i) => (kb.position.x += Math.sin(t * 0.15 + i) * 0.008));
       kontrol.update();
       renderer.render(scene, camera);
     });
@@ -512,7 +773,10 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       karakter.lepasKontrol();
       peta.forEach((t) => t.dispose());
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); obj.material.dispose(); }
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite) {
+          obj.geometry.dispose();
+          ([] as THREE.Material[]).concat(obj.material).forEach((m) => m.dispose());
+        }
       });
       tekstur.dispose();
       aspal.dispose();
@@ -526,6 +790,19 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
       <div ref={wadah} className="min-h-0 w-full flex-1 touch-none overflow-hidden" />
       <div className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-2">
         <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">{aktif < 0 ? "Jalan: WASD atau panah. Lari: Shift. Geser mouse untuk memutar kamera." : TUR[aktif].teks}</p>
+        {aktif < 0 && (
+          <div className="flex gap-1">
+            {[["KeyA", "◀"], ["KeyW", "▲"], ["KeyS", "▼"], ["KeyD", "▶"]].map(([kode, ikon]) => (
+              <button key={kode} aria-label={kode} className="h-10 w-10 touch-none select-none rounded-lg bg-black/60 text-white"
+                onPointerDown={() => pemain.current?.tekan(kode, true)}
+                onPointerUp={() => pemain.current?.tekan(kode, false)}
+                onPointerLeave={() => pemain.current?.tekan(kode, false)}
+                onPointerCancel={() => pemain.current?.tekan(kode, false)}>
+                {ikon}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap justify-center gap-1.5">
           <button onClick={() => jalanJalan.current()}
             className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${aktif < 0 ? "bg-lime-600" : "bg-amber-700"}`}>
