@@ -11,6 +11,7 @@ const TUR = [
   { nama: "Depan museum", kamera: [0, 13, 38], lihat: [0, 6, -6], teks: "Museum Mulawarman di Tenggarong dulunya istana Kesultanan Kutai Kartanegara, dibangun 1936–1937." },
   { nama: "Tangga & pilar", kamera: [13, 7, 11], lihat: [0, 5, -6], teks: "Tangga lebar menuju serambi berpilar putih." },
   { nama: "Ruang koleksi", kamera: [0, 6.4, -10], lihat: [0, 4, -20], teks: "Koleksinya antara lain singgasana, replika prasasti Yupa, gamelan, dan keramik kuno." },
+  { nama: "Gerbang", kamera: [0, 8, 78], lihat: [0, 5.5, 57], teks: "Gerbang masuk Museum Mulawarman." },
   { nama: "Taman", kamera: [18, 11, 62], lihat: [0, 3, 34], teks: "Taman di depan museum dengan patung berwarna emas." },
 ];
 
@@ -31,6 +32,7 @@ const DATA: [string, string, number[], number[], number][] = [
   ["Ulap doyo", "Kain tenun serat daun doyo, kerajinan Suku Dayak Benuaq.", [13.4, -20], [8.5, -20], 0],
   ["Mata uang", "Koleksi numismatika: uang logam dan alat tukar lama.", [5, -18.5], [2, -14.5], 1.3],
 ];
+const TARGET = 5; // jumlah koleksi untuk menyelesaikan misi
 const AWAL = TUR.length;
 const SEMUA = [...TUR, ...DATA.map(([nama, teks, [x, z], [cx, cz]]) => ({ nama, teks, kamera: [cx, 5.8, cz], lihat: [x, 4, z] }))];
 
@@ -41,6 +43,22 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
   const pemain = useRef<ReturnType<typeof buatPemain> | null>(null);
   const [aktif, setAktif] = useState(0); // -1 = mode jalan kaki
   const [dekat, setDekat] = useState(-1); // koleksi di dekat karakter
+  const [dibuka, setDibuka] = useState(-1); // koleksi yang penjelasannya sedang tampil
+  const [temuan, setTemuan] = useState<number[]>([]); // koleksi yang sudah dilihat
+  const bisaLihat = aktif < 0 && dekat >= 0 && dibuka !== dekat;
+  const lihat = () => {
+    setDibuka(dekat);
+    setTemuan((l) => (l.includes(dekat) ? l : [...l, dekat]));
+  };
+  useEffect(() => setDibuka(-1), [dekat, aktif]);
+  useEffect(() => {
+    const tekan = (e: KeyboardEvent) => { if (e.code !== "KeyE" || e.repeat) return;
+      if (aktif < 0 && dibuka >= 0) setDibuka(-1);
+      else if (bisaLihat) lihat();
+    };
+    window.addEventListener("keydown", tekan);
+    return () => window.removeEventListener("keydown", tekan);
+  });
 
   useEffect(() => {
     const el = wadah.current!;
@@ -486,7 +504,8 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
       const s = i % 2 ? 1 : -1;
       const x = i < 36 ? s * (36 + acak(i + 1) * 12) : -55 + acak(i + 1) * 110;
       const z = i < 36 ? -5 + acak(i + 2) * 75 : i < 48 ? 67 + acak(i + 2) * 7 : -48 - acak(i + 2) * 10;
-      const t = x < -48 && z < 32 ? 0 : 4.5 + acak(i + 3) * 3;
+      const t = (x < -48 && z < 32) || (Math.abs(x) < 18 && z > 55) ? 0 : // depan gerbang dibiarkan terbuka
+        4.5 + acak(i + 3) * 3;
       if (t) tabung(0.22, 0.45, t, "#6b5a45", x, t / 2, z);
       for (let j = 0; j < 22; j++) {
         const n = i * 22 + j;
@@ -509,9 +528,58 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
       }
     }
 
+    // gerbang masuk dan papan nama
+    const tulisan = lukis(1024, 160, (g) => {
+      g.fillStyle = "#1f4d32";
+      g.fillRect(0, 0, 1024, 160);
+      g.strokeStyle = "#e3ad2f";
+      g.lineWidth = 10;
+      g.strokeRect(10, 10, 1004, 140);
+      g.fillStyle = "#ffe9b0";
+      g.font = "bold 72px serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("MUSEUM MULAWARMAN", 512, 84);
+    });
+    for (const s of [-1, 1]) {
+      balok(2, 0.6, 2, "#d8cdbc", s * 8, 0.3, 57);
+      balok(1.4, 7, 1.4, putih, s * 8, 3.8, 57);
+      benda(new THREE.ConeGeometry(1.3, 1.4, 4).rotateY(Math.PI / 4), emas, s * 8, 9.6, 57, undefined, 0.75);
+    }
+    balok(17.4, 2.6, 0.8, "#1f4d32", 0, 7.6, 57);
+    balok(18, 0.3, 1.2, emas, 0, 9, 57, undefined, 0.75);
+    for (const s of [-1, 1]) // tulisan di sisi depan dan belakang
+      benda(new THREE.PlaneGeometry(14.4, 2.25), "#ffffff", 0, 7.6, 57 + s * 0.42, tulisan).rotation.y = s > 0 ? 0 : Math.PI;
+    // papan nama di halaman depan tangga
+    balok(9, 0.5, 1, "#8d8878", -14, 0.25, 16.6);
+    balok(8.4, 1.6, 0.4, "#1f4d32", -14, 1.3, 16.6);
+    benda(new THREE.PlaneGeometry(8.2, 1.28), "#ffffff", -14, 1.3, 16.82, tulisan);
+
+    // pengunjung
+    const warnaBaju = ["#c0392b", "#2980b9", "#8e44ad", "#27ae60", "#f08a24", "#e9e2d0"];
+    const warnaCelana = ["#2b2f3a", "#8a6a42", "#34445c", "#4b5a3a"];
+    function pengunjung(i: number, x: number, y: number, z: number, hadap: number) {
+      const m = buatManusia(i % 2 === 1, false, {
+        baju: warnaBaju[i % 6], celana: warnaCelana[i % 4], gaya: i % 2 === 0 ? "jambul" : i % 4 === 1 ? "bob" : "poni",
+      });
+      m.grup.position.set(x, y, z);
+      m.grup.rotation.y = hadap;
+      scene.add(m.grup);
+      return m;
+    }
+    // berdiri: [x, y, z, arah hadap]. y di tangga = tinggi anak tangga
+    const diam = [[-7, 0.8, 2, Math.PI], [-5.9, 0.8, 2, Math.PI - 0.4], [8, 1.6, -0.3, 0.3], [-10, 2.8, -6.8, 0.2], [-12, 0, 18.6, Math.PI], [4.5, 0, 24, -2.4]];
+    diam.forEach(([x, y, z, h], i) => pengunjung(i, x, y, z, h));
+    // berjalan bolak-balik: [titik tengah x, z, jarak]
+    const jalur = [[-9, 7.5, 8], [10, 12, 9], [0, 61, 12]];
+    const pejalan = jalur.map(([x, z], i) => pengunjung(i + diam.length, x, 0, z, 0));
+
     // karakter: halaman, sekitar museum, tangga, serambi, dan ruang koleksi
     const lantai = (x: number, z: number) => {
       if (x >= 49 && x <= 55 && z > 74 && z < 92) return 0.95; // dermaga
+      if (diam.some(([px, py, pz]) => Math.abs(py - (z > 4 ? 0 : 1.4)) < 1.5 && Math.hypot(x - px, z - pz) < 0.6)) return null;
+      if (Math.abs(Math.abs(x) - 8) < 1.1 && Math.abs(z - 57) < 1.1) return null; // pilar gerbang
+      if (Math.abs(x + 14) < 4.6 && Math.abs(z - 16.6) < 0.7) return null; // papan nama
       if (halang.some(([a, b, d, e]) => x > a && x < b && z > d && z < e)) return null;
       if (z <= 4 && (Math.abs(x) > 27 || z < -27)) return x > -118 && x < 70 && z > -46 ? 0 : null;
       if (z > 4) {
@@ -565,6 +633,19 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
     renderer.setAnimationLoop((ms) => {
       karakter.update(Math.min((ms - sebelum) / 1000, 0.05));
       sebelum = ms;
+      pejalan.forEach((m, i) => {
+        const [x, z, r] = jalur[i], a = ms / 1000 * (1.3 / r) + i * 2;
+        const maju = Math.cos(a) >= 0 ? 1 : -1;
+        const ayun = Math.sin(ms / 1000 * 5 + i) * 0.4 * Math.min(Math.abs(Math.cos(a)) * 4, 1);
+        m.grup.position.set(x + Math.sin(a) * r, 0, z);
+        m.grup.rotation.y = (maju * Math.PI) / 2;
+        for (let k = 0; k < 2; k++) {
+          const s = k ? -1 : 1;
+          m.paha[k].rotation.x = ayun * s;
+          m.lutut[k].rotation.x = Math.max(0, -ayun * s);
+          m.bahu[k].rotation.x = -ayun * s * 0.7;
+        }
+      });
       // tampilkan penjelasan koleksi terdekat (kontrol.target mengikuti karakter)
       posisi.copy(kontrol.target);
       let cocok = -1, jarakMin = 3.4;
@@ -600,10 +681,26 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
   return (
     <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       <div ref={wadah} className="min-h-0 w-full flex-1 touch-none overflow-hidden" />
+      <div className="absolute left-2 top-2 rounded-xl bg-amber-900/90 px-3 py-2 text-xs font-bold text-white sm:text-sm">
+        <p>Misi: temukan {TARGET} koleksi ({Math.min(temuan.length, TARGET)}/{TARGET})</p>
+        {temuan.length >= TARGET && <p className="text-lime-300">Misi selesai!</p>}
+      </div>
+      {bisaLihat && (
+        <button onClick={lihat} className="absolute left-1/2 top-1/3 -translate-x-1/2 rounded-xl bg-lime-600 px-5 py-2 text-base font-bold text-white shadow-lg">
+          Lihat (E)
+        </button>
+      )}
+      {aktif < 0 && dibuka >= 0 && (
+        <div className="absolute left-1/2 top-16 w-[min(90%,26rem)] -translate-x-1/2 rounded-2xl bg-stone-900/95 p-4 text-center text-white shadow-xl">
+          <h3 className="text-lg font-bold text-amber-300">{DATA[dibuka][0]}</h3>
+          <p className="mt-1 text-sm">{DATA[dibuka][1]}</p>
+          <button onClick={() => setDibuka(-1)} className="mt-3 rounded-lg bg-green-800 px-4 py-1.5 text-sm font-bold">Tutup (E)</button>
+        </div>
+      )}
       <div className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-2">
         <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">
           {aktif < 0
-            ? dekat >= 0 ? `${DATA[dekat][0]}: ${DATA[dekat][1]}` : "Jalan: WASD atau panah. Lari: Shift. Masuk dan dekati koleksi."
+            ? dekat >= 0 ? `${DATA[dekat][0]} ada di dekatmu.` : "Jalan: WASD atau panah. Lari: Shift. Masuk dan dekati koleksi."
             : SEMUA[aktif].teks}
         </p>
         {aktif < 0 && (

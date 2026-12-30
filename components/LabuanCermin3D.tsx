@@ -6,6 +6,7 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
+import { buatManusia } from "./manusia";
 
 const TUR = [
   { nama: "Danau", kamera: [20, 17, 36], lihat: [-8, 1, -4], teks: "Danau Labuan Cermin di Biduk-Biduk, Berau, terkenal karena airnya yang sangat jernih." },
@@ -344,21 +345,20 @@ export default function LabuanCermin3D({ jenis = "cewek" }: { jenis?: string }) 
 
     // pengunjung
     const baju = ["#c0392b", "#2980b9", "#8e44ad", "#27ae60", "#d35400", "#34495e"];
+    const celana = ["#2b2f3a", "#8a6a42", "#34445c", "#4b5a3a"];
     function orang(x: number, y: number, z: number, i: number, duduk: boolean, pelampung: boolean) {
-      const p = new THREE.Group();
-      p.position.set(x, y, z);
-      p.rotation.y = acak(i + 3) * 2 + 0.6;
-      scene.add(p);
-      const h = duduk ? 0 : 0.55;
-      for (const s of [-1, 1]) {
-        const kaki = benda(new THREE.CapsuleGeometry(0.12, 0.6, 4, 10), "#2b2f3a", s * 0.16, h ? 0.4 : 0.12, h ? 0 : 0.35, p);
-        if (duduk) kaki.rotation.x = Math.PI / 2;
-        benda(new THREE.CapsuleGeometry(0.08, 0.5, 4, 10), "#c98d63", s * 0.38, 0.55 + h, 0, p).rotation.z = s * 0.3;
-      }
-      benda(new THREE.CapsuleGeometry(0.25, 0.35, 6, 14), baju[i % 6], 0, 0.6 + h, 0, p);
-      if (pelampung) balok(0.56, 0.5, 0.46, "#f08a24", 0, 0.66 + h, 0, p);
-      benda(bola(0.22), "#c98d63", 0, 1.2 + h, 0, p);
-      benda(bola(0.23), "#1b120e", 0, 1.27 + h, -0.05, p).scale.y = 0.8;
+      const m = buatManusia(i % 2 === 1, false, { baju: baju[i % 6], celana: celana[i % 4], gaya: i % 2 === 0 ? "jambul" : i % 4 === 1 ? "bob" : "poni" });
+      m.grup.position.set(x, duduk ? y - 0.86 : y + 0.01, z); // duduk: pinggul diturunkan ke lantai
+      m.grup.rotation.y = acak(i + 3) * 2 + 0.6;
+      if (duduk)
+        for (let k = 0; k < 2; k++) {
+          m.paha[k].rotation.x = -Math.PI / 2;
+          m.lutut[k].rotation.x = 0.08;
+          m.bahu[k].rotation.x = -0.35;
+          m.siku[k].rotation.x = -0.5;
+        }
+      if (pelampung) benda(new THREE.CylinderGeometry(0.205, 0.175, 0.36, 24), "#f08a24", 0, 1.28, 0, m.grup).scale.z = 0.78;
+      scene.add(m.grup);
     }
     [[-14, 0], [-13.5, 2.5], [-14, 5], [-14.5, 8], [-18, 8.5], [-22, -1], [-25, 8.2], [-19, -1.2]].forEach(([x, z], i) =>
       orang(x, 0.4, z, i, i < 6, i % 2 === 0));
@@ -370,10 +370,10 @@ export default function LabuanCermin3D({ jenis = "cewek" }: { jenis?: string }) 
       const p = new THREE.Group();
       p.position.set(x, 0, z);
       scene.add(p);
-      benda(bola(0.28), "#c98d63", 0, 0.3, 0, p);
-      benda(bola(0.29), "#1b120e", 0, 0.38, -0.05, p).scale.y = 0.75;
-      benda(bola(0.42), i % 2 ? "#f08a24" : baju[i % 6], 0, -0.1, 0, p).scale.set(1.2, 0.6, 0.9);
-      for (const s of [-1, 1]) benda(new THREE.CapsuleGeometry(0.09, 0.6, 4, 10), "#c98d63", s * 0.6, 0.02, 0.2, p).rotation.z = s * 1.4;
+      const m = buatManusia(i % 2 === 1, false, { baju: i % 2 ? "#f08a24" : baju[i % 6], celana: celana[i % 4], gaya: i % 2 === 0 ? "jambul" : i % 4 === 1 ? "bob" : "poni" });
+      m.grup.position.y = -1.35; // hanya bahu dan kepala di atas air
+      for (let k = 0; k < 2; k++) m.bahu[k].rotation.z = (k ? 1 : -1) * 1.4;
+      p.add(m.grup);
       if (i % 3 === 0) benda(new THREE.TorusGeometry(0.65, 0.25, 14, 28), "#1c1c1e", 0, 0.05, 0, p).rotation.x = Math.PI / 2;
       return p;
     });
