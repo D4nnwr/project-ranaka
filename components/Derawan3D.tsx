@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -6,10 +5,12 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
+import { buatGerbang, rintanganGerbang } from "./gerbangDerawan";
 
 const TUR = [
   { nama: "Dermaga", kamera: [2, 7, 42], lihat: [0, 3, 0], teks: "Dermaga kayu menuju pulau di Kepulauan Derawan, Berau." },
   { nama: "Rumah panggung", kamera: [4, 6, 24], lihat: [-14, 4, 4], teks: "Rumah panggung berdiri di atas air laut yang dangkal." },
+  { nama: "Gerbang", kamera: [0, 6, -2], lihat: [0, 5, -20], teks: "Gerbang Derawan Dive Resort dengan patung penyu di halamannya, Berau." },
   { nama: "Pantai", kamera: [-4, 9, 0], lihat: [6, 2, -30], teks: "Pantai berpasir dengan pohon kelapa dan cemara laut." },
   { nama: "Gazebo", kamera: [13, 8, 36], lihat: [0, 4, 56], teks: "Gazebo di atas dermaga, tempat beristirahat menikmati laut." },
   { nama: "Bungalo", kamera: [-4, 15, 96], lihat: [0, 3, 68], teks: "Deretan penginapan di atas air." },
@@ -585,37 +586,8 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
     rumah(13, -4, 7, 18, 0);
     rumah(-15, -24, 7, 9, 0);
 
-    // Gerbang selamat datang
-    for (const x of [-2.8, 2.8]) {
-      balok(0.4, 6, 0.4, "#5a3b2a", x, 4, -15);
-    }
-
-    const kanvas = document.createElement("canvas");
-    kanvas.width = 1024;
-    kanvas.height = 192;
-
-    const g = kanvas.getContext("2d")!;
-    g.fillStyle = "#3c2a20";
-    g.fillRect(0, 0, 1024, 192);
-    g.fillStyle = "#fff4dc";
-    g.font = "bold 80px sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText("SELAMAT DATANG", 512, 100);
-
-    const tulisan = new THREE.CanvasTexture(kanvas);
-    tulisan.colorSpace = THREE.SRGBColorSpace;
-
-    (balok(6.4, 1.2, 0.3, "#ffffff", 0, 6.4, -15)
-      .material as THREE.MeshLambertMaterial).map = tulisan;
-
-    benda(
-      new THREE.ConeGeometry(4.6, 1.6, 4).rotateY(Math.PI / 4),
-      "#7e3527",
-      0,
-      7.8,
-      -15
-    ).scale.z = 0.4;
+    // Gerbang, patung, dan bangunan resort
+    const hapusGerbang = buatGerbang(scene);
 
     // Umbul-umbul
     const umbul: THREE.Mesh[] = [];
@@ -655,7 +627,8 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
       } else if (
         jarak(x, z) > 0.88 ||
         (Math.abs(x) < 6 && z > -45) ||
-        (Math.abs(x) < 22 && z > -32)
+        (Math.abs(x) < 22 && z > -32) ||
+        (Math.abs(x) < 19 && z > -43)
       ) {
         continue;
       }
@@ -1269,6 +1242,14 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
         return null;
       }
 
+      if (
+        rintanganGerbang.some(
+          ([rx, rz, l, p]) => Math.abs(x - rx) < l && Math.abs(z - rz) < p
+        )
+      ) {
+        return null;
+      }
+
       return h;
     };
 
@@ -1461,7 +1442,7 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
         }
       });
 
-      tulisan.dispose();
+      hapusGerbang();
       renderer.dispose();
       renderer.domElement.remove();
 

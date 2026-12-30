@@ -1,4 +1,5 @@
 "use client";
+import { buatOrangutan } from "./Orangutan";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -418,82 +419,11 @@ export default function Kutai3D({ jenis = "cewek" }: { jenis?: string }) {
     const dahan = benda(new THREE.CylinderGeometry(0.28, 0.4, 10, 8), "#5a4630", -10, 11, 9);
     dahan.rotation.z = Math.PI / 2;
     benda(new THREE.CylinderGeometry(0.45, 0.75, 13, 8), "#5a4630", -15, 6.5, 9);
-    const utan = new THREE.Group();
+    const utan = buatOrangutan();
     utan.position.set(-10, 11, 9);
     utan.scale.setScalar(1.4);
     scene.add(utan);
-    const bulu = "#a84a17", muka = "#3b2d2a", moncong = "#8d6e60";
-    const helai: THREE.Matrix4[] = [];
-    const bantu = new THREE.Object3D();
-    const atas = new THREE.Vector3(0, 1, 0);
-    let benih = 0;
-    function rambut(pusat: THREE.Vector3, jari: THREE.Vector3, banyak: number, panjang: number) {
-      for (let i = 0; i < banyak; i++) {
-        benih += 3;
-        const arah = new THREE.Vector3(acak(benih) - 0.5, acak(benih + 1) - 0.5, acak(benih + 2) - 0.5).normalize();
-        const p = arah.clone().multiply(jari).add(pusat);
-        const turun = arah.multiplyScalar(0.45).add(new THREE.Vector3(0, -1, 0)).normalize();
-        const l = panjang * (0.6 + acak(benih + 3) * 0.8);
-        bantu.position.copy(p).addScaledVector(turun, l / 2);
-        bantu.quaternion.setFromUnitVectors(atas, turun);
-        bantu.scale.set(1, l, 1);
-        bantu.updateMatrix();
-        helai.push(bantu.matrix.clone());
-      }
-    }
-    function bulat(x: number, y: number, z: number, rx: number, ry: number, rz: number, warna: string) {
-      const m = benda(new THREE.SphereGeometry(1, 20, 16), warna, x, y, z, utan);
-      m.scale.set(rx, ry, rz);
-      (m.material as THREE.MeshLambertMaterial).flatShading = false;
-      return m;
-    }
-    function tungkai(titik: number[][], tebal: number, panjangRambut: number) {
-      const kurva = new THREE.CatmullRomCurve3(titik.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      benda(new THREE.TubeGeometry(kurva, 24, tebal, 10), bulu, 0, 0, 0, utan);
-      const r = new THREE.Vector3(tebal, tebal, tebal);
-      for (let i = 0; i <= 14; i++) rambut(kurva.getPoint(i / 15), r, 22, panjangRambut);
-      // telapak dan jari-jari gelap
-      const ujung = kurva.getPoint(1);
-      bulat(ujung.x, ujung.y, ujung.z, 0.22, 0.26, 0.2, muka);
-      for (let j = -1.5; j <= 1.5; j++) {
-        const jari = benda(new THREE.CapsuleGeometry(0.055, 0.3, 3, 6), muka, ujung.x + j * 0.11, ujung.y + 0.2, ujung.z + 0.12, utan);
-        jari.rotation.x = 0.7;
-      }
-    }
-    // badan dan perut
-    bulat(0, -2.7, 0, 0.82, 1.05, 0.68, bulu);
-    rambut(new THREE.Vector3(0, -2.6, 0), new THREE.Vector3(0.85, 1, 0.66), 650, 0.55);
-    // lengan sangat panjang menggenggam dahan, kaki pendek tertekuk
-    tungkai([[-0.65, -2.1, 0], [-1.45, -1.6, 0.15], [-1.5, -0.7, 0.1], [-1.35, 0, 0]], 0.24, 0.75);
-    tungkai([[0.65, -2.1, 0], [1.6, -1.9, 0.2], [2, -0.9, 0.1], [2.1, 0, 0]], 0.24, 0.75);
-    tungkai([[-0.45, -3.4, 0.1], [-1.15, -3.5, 0.6], [-1.1, -4.3, 0.55]], 0.25, 0.4);
-    tungkai([[0.45, -3.4, 0.1], [1.25, -3.1, 0.6], [1.5, -3.8, 0.8]], 0.25, 0.4);
-    // kepala, bantalan pipi, wajah, moncong menonjol
-    bulat(0, -1.35, 0.35, 0.55, 0.66, 0.5, bulu);
-    rambut(new THREE.Vector3(0, -1.2, 0.2), new THREE.Vector3(0.55, 0.6, 0.45), 220, 0.3);
-    for (const s of [-1, 1]) bulat(s * 0.52, -1.45, 0.62, 0.3, 0.55, 0.14, muka).rotation.z = s * 0.2;
-    bulat(0, -1.35, 0.7, 0.42, 0.5, 0.2, muka);
-    bulat(0, -1.67, 0.86, 0.33, 0.25, 0.24, moncong);
-    bulat(0, -1.16, 0.84, 0.34, 0.09, 0.1, muka); // tonjolan alis
-    for (const s of [-1, 1]) {
-      bulat(s * 0.13, -1.29, 0.9, 0.065, 0.055, 0.04, "#160e0a");
-      bulat(s * 0.115, -1.27, 0.94, 0.017, 0.017, 0.01, "#ffffff");
-      bulat(s * 0.07, -1.55, 1.09, 0.035, 0.025, 0.02, "#2a1b16"); // lubang hidung
-    }
-    bulat(0, -1.76, 1.08, 0.21, 0.018, 0.03, "#3a241d"); // mulut
-    bulat(0, -2.05, 0.55, 0.36, 0.3, 0.2, moncong); // kantong leher
-    rambut(new THREE.Vector3(0, -1.9, 0.65), new THREE.Vector3(0.3, 0.12, 0.12), 80, 0.45); // janggut
-
-    const kerucut = new THREE.ConeGeometry(0.03, 1, 4);
-    const lebat = new THREE.InstancedMesh(kerucut, bahan("#ffffff"), helai.length);
-    const jingga = ["#8e3a10", "#b4521b", "#cb6a26"], w = new THREE.Color();
-    helai.forEach((m, i) => {
-      lebat.setMatrixAt(i, m);
-      lebat.setColorAt(i, w.set(jingga[Math.floor(acak(i + 31) * 3)]));
-    });
-    lebat.castShadow = true;
-    utan.add(lebat);
-
+    
     // rumput, bunga, dan batu
     const helaiRumput = mergeGeometries([-1, 0, 1].map((s) => {
       const g = new THREE.ConeGeometry(0.035, 0.7, 3).translate(0, 0.35, 0).rotateZ(-s * 0.35);

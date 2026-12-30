@@ -6,6 +6,8 @@ import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+import * as hewan from "./hewanGoa";
+
 // isi goa
 const acak = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
@@ -99,12 +101,16 @@ function buatIsiGua(scene: THREE.Scene) {
 
   // ikan buta
   const ikan = Array.from({ length: 5 }, () => {
-    const g = new THREE.Group();
-    bola(0.2, "#f3d9d2", 0, 0, 0, g).scale.set(1.8, 0.5, 0.7);
-    benda(new THREE.ConeGeometry(0.15, 0.25, 4).rotateZ(-Math.PI / 2), "#f3d9d2", -0.45, 0, 0, g);
+    const g = hewan.ikanButa();
     scene.add(g);
     return g;
   });
+  const taruhHewan = (h: THREE.Group, x: number, z: number, putar: number, skala = 1) => {
+    h.position.set(x, 0.3, z);
+    h.rotation.y = putar;
+    h.scale.setScalar(skala);
+    kini.add(h);
+  };
 
   zona(-1, 5);
   for (let i = 0; i < 16; i++) {
@@ -138,49 +144,26 @@ function buatIsiGua(scene: THREE.Scene) {
   }
   label("Sarang walet", -16.5, 7, 2.5);
   const terbang = Array.from({ length: 34 }, (_, i) => {
-    const g = new THREE.Group(), walet = i < 10, w = walet ? "#3a2c22" : "#141116";
-    bola(0.11, w, 0, 0, 0, g).scale.z = 1.8;
-    const sayap = [-1, 1].map((s) => {
-      const b = new THREE.BufferGeometry().setFromPoints(
-        [[0, 0, 0.12], [s * 0.65, 0, walet ? -0.25 : 0], [0, 0, -0.14]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-      b.computeVertexNormals();
-      return benda(b, w, 0, 0, 0, g);
-    });
-    kini.add(g);
-    return { g, sayap };
+    const h = hewan.penerbang(i < 10);
+    kini.add(h.g);
+    return h;
   });
   label("Walet & kelelawar", -22, 6.6, -1);
   zona(-3, -4);
-  for (let i = 0; i < 18; i++) bola(0.16, "#f1e6dc", -13 - i * 0.17, 0.45, -3.5 + Math.sin(i * 0.5) * 0.25);
+  taruhHewan(hewan.kakiSeribu(), -14.5, -3.5, 0.15, 1.3);
   label("Kaki seribu", -14.5, 1.2, -3.5);
   zona(-14, 3);
-  for (let i = 0; i < 12; i++) {
-    const x = -20 - i * 0.2, z = 2.8 + Math.sin(i * 0.7) * 0.2;
-    bola(0.13, "#8a4fbf", x, 0.45, z);
-    for (const s of [-1, 1]) batangKecil([x, 0.45, z], [x, 0.3, z + s * 0.45], 0.025, "#b98ae0");
-  }
-  label("Lipan gua", -21, 1.2, 2.8);
-  const kaki = (x: number, y: number, z: number, r: number, w: string) => {
-    for (const s of [-1, 1]) for (let j = -1.5; j <= 1.5; j++) {
-      const lutut = [x + j * r * 1.3, y + r * 1.6, z + s * r * 2];
-      batangKecil([x, y, z], lutut, r * 0.12, w);
-      batangKecil(lutut, [x + j * r * 2, 0.3, z + s * r * 3], r * 0.12, w);
-    }
-  };
+  taruhHewan(hewan.lipan(), -21, 2.8, 0.1);
+  label("Lipan goa", -21, 1.2, 2.8);
   zona(-10, -1);
-  bola(0.3, "#33261f", -17, 0.75, -1.8);
-  bola(0.18, "#33261f", -16.65, 0.75, -1.8);
-  kaki(-17, 0.75, -1.8, 0.3, "#4a382d");
-  label("Laba-laba gua", -17, 1.9, -1.8);
+  taruhHewan(hewan.labaLaba(), -16.8, -1.8, -0.9);
+  label("Laba-laba goa", -17, 1.9, -1.8);
   zona(-18, -5);
-  bola(0.25, "#e58a5c", -22.3, 0.55, -2).scale.set(1.3, 0.6, 1);
-  kaki(-22.3, 0.55, -2, 0.17, "#e58a5c");
+  taruhHewan(hewan.kepiting(), -22.3, -2, -1.2);
   label("Kepiting & ikan buta", -23, 1.5, -1.5);
   zona(-12, 4);
-  bola(0.22, "#8b6b3d", -12.5, 0.6, 3).scale.set(1.6, 0.8, 0.8);
-  kaki(-12.5, 0.6, 3, 0.16, "#8b6b3d");
-  for (const s of [-1, 1]) batangKecil([-12.2, 0.7, 3], [-11.3, 1.1, 3 + s * 0.4], 0.015, "#8b6b3d");
-  label("Jangkrik gua", -12.5, 1.6, 3);
+  taruhHewan(hewan.jangkrik(), -12.5, 3, -0.5);
+  label("Jangkrik goa", -12.5, 1.6, 3);
 
   return (ms: number) => {
     const t = ms / 1000;
@@ -219,8 +202,9 @@ function lantaiGua(x: number, z: number): number | null | undefined {
   return undefined;
 }
 
-// lukisan dinding: cap tangan bertitik yang dihubungkan sulur
-function lukisanDinding(benih: number) {
+// lukisan dinding: cap tangan (stensil semburan pigmen) yang dihubungkan sulur
+// rasio: lebar gambar dikecilkan supaya tangan tidak melar saat ditempel di kubah
+function lukisanDinding(benih: number, rasio: number) {
   const k = document.createElement("canvas");
   k.width = k.height = 1024;
   const g = k.getContext("2d")!;
@@ -228,69 +212,108 @@ function lukisanDinding(benih: number) {
   const noda = (x: number, y: number, rad: number, rgb: string, a: number) => {
     const w = g.createRadialGradient(x, y, 0, x, y, rad);
     w.addColorStop(0, `rgba(${rgb},${a})`);
+    w.addColorStop(0.55, `rgba(${rgb},${a * 0.75})`);
     w.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = w;
     g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   };
-  g.fillStyle = "#c9ae8c";
+  g.fillStyle = "#cdbfa8";
   g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 220; i++)
-    noda(r(i) * 1024, r(i + 1) * 1024, 30 + r(i + 2) * 110, ["238,230,212", "158,84,46", "120,100,80"][i % 3], 0.45);
+  for (let i = 0; i < 260; i++)
+    noda(r(i) * 1024, r(i + 1) * 1024, 20 + r(i + 2) * 80, ["240,235,224", "170,92,48", "128,112,96"][i % 3], 0.4);
 
-  const tangan = Array.from({ length: 9 }, (_, i) => ({
-    x: 210 + (i % 3) * 290 + (r(i + 10) - 0.5) * 140,
-    y: 230 + Math.floor(i / 3) * 270 + (r(i + 30) - 0.5) * 110,
-    a: (r(i + 50) - 0.5) * 1.4,
-  }));
-  // sulur
-  g.strokeStyle = "#4a2418";
-  g.lineWidth = 5;
-  for (let i = 1; i < tangan.length; i++) {
-    const p = tangan[i - 1], q = tangan[i];
-    const mx = (p.x + q.x) / 2 + (r(i + 70) - 0.5) * 220, my = (p.y + q.y) / 2 + 90;
-    g.beginPath();
-    g.moveTo(p.x, p.y + 50);
-    g.quadraticCurveTo(mx, my, q.x, q.y + 50);
-    g.stroke();
-    g.beginPath();
-    g.ellipse((p.x + q.x) / 4 + mx / 2, (p.y + q.y + 100) / 4 + my / 2, 34, 15, r(i) * 3, 0, 6.29);
-    g.stroke();
-  }
+  // 4 kolom x 4 baris, posisinya diacak supaya bergerombol alami
+  const tangan = Array.from({ length: 16 }, (_, i) => {
+    const x = 512 + (((i % 4) - 1.5) * 190 + (r(i + 10) - 0.5) * 100);
+    const y = 225 + Math.floor(i / 4) * 190 + (r(i + 30) - 0.5) * 80;
+    return { x, y, a: (r(i + 50) - 0.5) * 1.3, s: 0.8 + r(i + 90) * 0.3, kiri: r(i + 110) > 0.5 };
+  });
+
+  // pigmen merah tua di sekitar tiap tangan
   tangan.forEach((t, n) => {
     g.save();
     g.translate(t.x, t.y);
-    g.rotate(t.a);
-    // semburan pigmen merah
-    noda(0, 0, 125, "112,32,18", 0.95);
-    for (let i = 0; i < 500; i++) {
-      const s = r(i + n * 600) * 6.28, j = 40 + r(i + n * 600 + 1) * 95;
-      g.fillStyle = "rgba(105,30,18,0.6)";
-      g.fillRect(Math.cos(s) * j, Math.sin(s) * j, 4, 4);
-    }
-    g.strokeStyle = g.fillStyle = "#d3bc9a";
-    g.lineCap = "round";
-    g.lineWidth = 17;
-    [-1.2, -0.42, -0.05, 0.3, 0.68].forEach((s, j) => {
-      const p = j ? 82 : 66;
-      g.beginPath();
-      g.moveTo(0, 22);
-      g.lineTo(Math.sin(s) * p, 22 - Math.cos(s) * p);
-      g.stroke();
-    });
-    g.beginPath();
-    g.ellipse(0, 30, 31, 39, 0, 0, 6.29);
-    g.fill();
-    g.fillStyle = "#4a2418";
-    for (let i = 0; i < 16; i++) {
-      g.beginPath();
-      g.arc(-21 + (i % 4) * 14, 6 + Math.floor(i / 4) * 16, 3.5, 0, 6.29);
-      if (n % 2 === 0) g.fill();
+    g.scale(rasio, 1);
+    noda(0, 0, 120 * t.s, "118,34,20", 0.92);
+    for (let i = 0; i < 700; i++) {
+      const s = r(i + n * 800) * 6.28, j = r(i + n * 800 + 1) * 135 * t.s;
+      g.fillStyle = "rgba(112,32,18,0.55)";
+      g.fillRect(Math.cos(s) * j, Math.sin(s) * j, 3 + r(i) * 3, 3 + r(i + 1) * 3);
     }
     g.restore();
   });
+
+  // sulur berdaun
+  g.strokeStyle = "#4a1f16";
+  g.lineWidth = 3.5;
+  for (const i of [1, 2, 5, 6, 9, 10, 14]) {
+    const p = tangan[i - 1], q = tangan[i + (i % 2 ? 3 : 0)];
+    const mx = (p.x + q.x) / 2 + (r(i + 70) - 0.5) * 120, my = (p.y + q.y) / 2 + 80;
+    g.beginPath();
+    g.moveTo(p.x, p.y + 60);
+    g.quadraticCurveTo(mx, my, q.x, q.y + 60);
+    g.stroke();
+    const dx = (p.x + q.x) / 4 + mx / 2, dy = (p.y + q.y + 120) / 4 + my / 2;
+    g.beginPath();
+    g.ellipse(dx, dy + 18, 11, 22, r(i) - 0.5, 0, 6.29);
+    g.moveTo(dx, dy);
+    g.lineTo(dx + (r(i) - 0.5) * 20, dy + 40);
+    g.stroke();
+  }
+
+  // bentuk tangan: telapak, pergelangan, dan 5 jari yang panjangnya berbeda
+  tangan.forEach((t, n) => {
+    g.save();
+    g.translate(t.x, t.y);
+    g.scale(rasio * (t.kiri ? -t.s : t.s), t.s);
+    g.rotate(t.a);
+    g.fillStyle = g.strokeStyle = "#e6d9c2";
+    g.beginPath();
+    g.moveTo(-22, 68);
+    g.bezierCurveTo(-24, 46, -36, 34, -31, -4);
+    g.quadraticCurveTo(0, -18, 30, -2);
+    g.bezierCurveTo(33, 26, 24, 44, 22, 68);
+    g.closePath();
+    g.fill();
+    g.lineCap = g.lineJoin = "round";
+    // [pangkal x, pangkal y, sendi x, sendi y, ujung x, ujung y, tebal]
+    for (const [x0, y0, x1, y1, x2, y2, w] of [
+      [-22, 30, -46, 14, -62, -12, 17], // jempol
+      [-23, 0, -30, -32, -35, -60, 14],
+      [-7, -6, -8, -42, -9, -74, 15],
+      [10, -5, 13, -38, 16, -66, 14],
+      [24, 2, 33, -22, 41, -43, 12],
+    ]) {
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.stroke();
+    }
+    // hiasan di dalam telapak: titik atau garis-garis miring
+    g.fillStyle = g.strokeStyle = "rgba(90,35,22,0.85)";
+    g.lineWidth = 2.5;
+    if (n % 3 === 0)
+      for (let i = 0; i < 12; i++) {
+        g.beginPath();
+        g.arc((r(n + i + 200) - 0.5) * 38, 4 + r(n + i + 300) * 44, 2.5, 0, 6.29);
+        g.fill();
+      }
+    else if (n % 3 === 1)
+      for (let y = 8; y <= 44; y += 12) {
+        g.beginPath();
+        g.moveTo(-18, y - 6);
+        g.lineTo(0, y + 4);
+        g.lineTo(18, y - 6);
+        g.stroke();
+      }
+    g.restore();
+  });
+
   // tepi dibuat memudar supaya menyatu dengan batu
   g.globalCompositeOperation = "destination-in";
-  const tepi = g.createRadialGradient(512, 512, 330, 512, 512, 530);
+  const tepi = g.createRadialGradient(512, 512, 380, 512, 512, 535);
   tepi.addColorStop(0, "#000");
   tepi.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = tepi;
@@ -335,7 +358,7 @@ function buatGua(scene: THREE.Scene) {
     .forEach(([a, b, t, u], i) => {
       const m = new THREE.Mesh(
         new THREE.SphereGeometry(1, 24, 16, a, b, t, u),
-        new THREE.MeshLambertMaterial({ map: lukisanDinding(i), transparent: true, side: THREE.BackSide,
+        new THREE.MeshLambertMaterial({ map: lukisanDinding(i, [0.5, 0.6, 0.6, 0.85][i]), transparent: true, side: THREE.BackSide,
           emissive: "#ffffff", emissiveIntensity: 0.06 }));
       m.scale.set(RX * 0.97, RY * 0.97, RZ * 0.97);
       m.position.set(GX, 0, 0);
@@ -796,7 +819,20 @@ export default function Karst3D({ jenis = "cewek" }: { jenis?: string }) {
       new THREE.ConeGeometry(0.035, 0.7, 3).translate(0, 0.35, 0).rotateZ(-s * 0.35).translate(s * 0.07, 0, s * 0.04)));
     const atasRumput = helai.attributes.normal;
     for (let i = 0; i < atasRumput.count; i++) atasRumput.setXYZ(i, 0, 1, 0);
-    const rumput = new THREE.InstancedMesh(helai, new THREE.MeshLambertMaterial(), 14000);
+    const angin = { value: 0 };
+const bahanRumput = new THREE.MeshLambertMaterial();
+bahanRumput.onBeforeCompile = (shader) => {
+  shader.uniforms.uWaktu = angin;
+  shader.vertexShader = "uniform float uWaktu;\n" + shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    `#include <begin_vertex>
+    float fase = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.25;
+    float goyang = (sin(uWaktu * 2.0 + fase) + 0.4 * sin(uWaktu * 3.7 + fase * 2.0)) * 0.15;
+    vec3 arah = transpose(mat3(instanceMatrix)) * vec3(1.0, 0.0, 0.4);
+    transformed += arah * goyang * position.y;`
+  );
+};
+const rumput = new THREE.InstancedMesh(helai, bahanRumput, 14000);
     for (let i = 0; i < 14000; i++) {
       const x = -8 + acak(i + 1100) * 50, z = -42 + acak(i + 1101) * 86;
       o.position.set(x, tinggi(x, z), z);
@@ -853,6 +889,8 @@ export default function Karst3D({ jenis = "cewek" }: { jenis?: string }) {
     ukur();
 
     renderer.setAnimationLoop((ms) => {
+      angin.value = ms / 1000;
+      karakter.update(Math.min((ms - sebelum) / 1000, 0.05));
       karakter.update(Math.min((ms - sebelum) / 1000, 0.05));
       sebelum = ms;
       if (bergerak) {
