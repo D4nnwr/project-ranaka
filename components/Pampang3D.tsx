@@ -5,6 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
 import { buatManusia } from "./manusia";
+import { ACARA, buatUpacara } from "./upacara";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const TUR = [
@@ -25,7 +26,9 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
   const terbang = useRef<(i: number) => void>(() => {});
   const jalanJalan = useRef<() => void>(() => {});
   const pemain = useRef<ReturnType<typeof buatPemain> | null>(null);
-  const [aktif, setAktif] = useState(0); // -1 = mode jalan kaki
+  const [aktif, setAktif] = useState(0); // -1 = mode jalan kaki, -2 = melihat acara
+  const [acara, setAcara] = useState(-1); // upacara/tari yang sedang digelar, -1 = tarian biasa
+  const gelar = useRef<(i: number) => void>(() => {});
 
   useEffect(() => {
     const el = wadah.current!;
@@ -638,6 +641,14 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
       scene.add(m.grup);
       return { ...m, z: -4 + Math.abs(x) * 0.22 };
     });
+    const upacara = buatUpacara(scene);
+    let digelar = -1;
+    const pasangAcara = (i: number) => {
+      digelar = i;
+      upacara.tampil(i);
+      penari.forEach((p) => (p.grup.visible = i < 0)); // penari lama memberi tempat
+      setAcara(i);
+    };
     // penonton
     for (let i = 0; i < 8; i++) {
       const m = buatManusia(i % 3 === 0);
@@ -674,11 +685,22 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
       tujuan.fromArray(TUR[i].kamera);
       pandang.fromArray(TUR[i].lihat);
       bergerak = true;
+      if (TUR[i].nama === "Tarian") pasangAcara(-1);
       karakter.berhenti();
       kontrol.minDistance = 5;
       setAktif(i);
     };
     kontrol.addEventListener("start", () => { bergerak = false; });
+
+    gelar.current = (i) => {
+      pasangAcara(i);
+      tujuan.set(0, 7, 15.5);
+      pandang.set(0, 1.2, 1.5);
+      bergerak = true;
+      karakter.berhenti();
+      kontrol.minDistance = 5;
+      setAktif(-2);
+    };
 
     jalanJalan.current = () => {
       bergerak = false;
@@ -715,6 +737,7 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
       }
       gugur.instanceMatrix.needsUpdate = true;
       ayam.forEach((k, i) => (k.rotation.x = Math.max(0, Math.sin(detik * 3 + i * 1.7)) * 1.1));
+      if (digelar >= 0) upacara.update(detik);
       // gerak tari: melangkah pelan, lutut mengayun, tangan melambai bergantian
       penari.forEach((p, i) => {
         const t = ms / 900 + (i % 2) * 0.6;
@@ -757,8 +780,8 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
     <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       <div ref={wadah} className="min-h-0 w-full flex-1 touch-none overflow-hidden" />
       <div className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-2">
-        <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">{aktif < 0 ? "Jalan: WASD atau panah. Lari: Shift. Geser mouse untuk memutar kamera." : TUR[aktif].teks}</p>
-        {aktif < 0 && (
+        <p className="rounded-xl bg-black/70 px-3 py-1.5 text-center text-sm font-semibold text-white">{aktif === -1 ? "Jalan: WASD atau panah. Lari: Shift. Geser mouse untuk memutar kamera." : aktif === -2 ? ACARA[acara].teks : TUR[aktif].teks}</p>
+        {aktif === -1 && (
           <div className="flex gap-1">
             {[["KeyA", "◀"], ["KeyW", "▲"], ["KeyS", "▼"], ["KeyD", "▶"]].map(([kode, ikon]) => (
               <button key={kode} aria-label={kode} className="h-10 w-10 touch-none select-none rounded-lg bg-black/60 text-white"
@@ -771,9 +794,18 @@ export default function Pampang3D({ jenis = "cewek" }: { jenis?: string }) {
             ))}
           </div>
         )}
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <span className="rounded-xl bg-black/70 px-3 py-1.5 text-xs font-bold text-amber-300">Upacara &amp; tari (Minggu 14.00 WITA)</span>
+          {ACARA.map((a, i) => (
+            <button key={a.nama} onClick={() => gelar.current(i)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${i === acara ? "bg-lime-600" : "bg-red-800"}`}>
+              {a.nama}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap justify-center gap-1.5">
           <button onClick={() => jalanJalan.current()}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${aktif < 0 ? "bg-lime-600" : "bg-amber-700"}`}>
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold text-white sm:text-sm ${aktif === -1 ? "bg-lime-600" : "bg-amber-700"}`}>
             Jalan-jalan
           </button>
           {TUR.map((t, i) => (
