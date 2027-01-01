@@ -10,8 +10,7 @@ const SUMBER: { judul: string; isi: string }[] = [
   { judul: "Foto budaya", isi: "Sumber dan lisensi tertera di bawah setiap foto (Wikimedia Commons)" },
   { judul: "Peta", isi: "Citra: Esri, Maxar, Earthstar Geographics | MapLibre" },
   { judul: "Foto 360°", isi: "Google Street View" },
-  { judul: "Musik halaman judul", isi: "Harvest Moon - Back To Nature" },
-  { judul: "Musik halaman lain", isi: "Harvest Moon - Town Theme" },
+  { judul: "Backsound Game", isi: "Tanah Airku (Ibu Soed), rekaman: YouTube Cover by Firman Putra. Ibu Kita Kartini (W.R. Supratman), rekaman: YouTube Nusantara Music. Indonesia Pusaka (Ismail Marzuki), rekaman: YouTube Firman Putra Official." },
   { judul: "Efek suara", isi: "Dibuat langsung oleh browser (Web Audio)" },
   { judul: "Dibuat dengan", isi: "Next.js 14, TypeScript, dan Tailwind CSS, MapLibre GL" },
 ];

@@ -6,6 +6,16 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
 import { buatManusia } from "./manusia";
+import { buatLembuswana } from "./lembuswana";
+import { buatLemariWayang } from "./lemariWayang";
+import { buatRakSenjata } from "./rakSenjata";
+import { buatArca } from "./arca";
+import { buatKeramik } from "./keramik";
+import { buatMataUang } from "./mataUang";
+import { buatKetopong } from "./ketopong";
+import { buatGamelan } from "./gamelan";
+import { gambarUlapDoyo } from "./ulapDoyo";
+import { buatMeriam, buatYupa } from "./meriamYupa";
 
 const TUR = [
   { nama: "Depan museum", kamera: [0, 13, 38], lihat: [0, 6, -6], teks: "Museum Mulawarman di Tenggarong dulunya istana Kesultanan Kutai Kartanegara, dibangun 1936–1937." },
@@ -223,38 +233,22 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
         balok(0.18, 2.4, 0.3, emas, x + dx, 5, -22.55, undefined, 0.8);
       }
     }
-    // replika Yupa
-    const aksara = lukis(256, 512, (g) => {
-      g.fillStyle = "#8b8478";
-      g.fillRect(0, 0, 256, 512);
-      g.strokeStyle = "#4d463c";
-      g.lineWidth = 3;
-      for (let y = 60; y < 440; y += 34)
-        for (let x = 30; x < 225; x += 26) {
-          g.beginPath();
-          g.arc(x + acak(x + y) * 8, y, 7 + acak(x * y) * 5, acak(x) * 3, 3 + acak(y + x) * 3);
-          g.lineTo(x + 8, y + 12);
-          g.stroke();
-        }
-    });
+        // replika Yupa
     balok(1.8, 0.7, 1.8, "#5c5348", -10, 3.15, -17);
-    benda(new THREE.CylinderGeometry(0.42, 0.55, 2.6, 8), "#ffffff", -10, 4.8, -17, aksara);
-    // gamelan: gong dan bonang
-    for (let i = 0; i < 3; i++) {
-      const z = -13 - i * 2.4;
-      for (const dz of [-0.85, 0.85]) balok(0.2, 2.6, 0.2, "#7a2a18", 11.5, 4.1, z + dz);
-      balok(0.3, 0.2, 2, "#7a2a18", 11.5, 5.45, z);
-      tabung(0.75, 0.75, 0.18, "#a9812f", 11.5, 4.3, z, 0.8).rotation.z = Math.PI / 2;
-      for (let j = 0; j < 3; j++) benda(new THREE.SphereGeometry(0.32, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#a9812f", 9 + j * 0.01, 3.55, z - 0.7 + j * 0.7, undefined, 0.8);
-      balok(0.9, 0.7, 2.3, "#7a2a18", 9, 3.15, z);
-    }
+    const yupa = buatYupa();
+    yupa.position.set(-10, 3.5, -17);
+    yupa.rotation.y = Math.PI / 4;
+    scene.add(yupa);
+    // gamelan
+    const gamelan = buatGamelan();
+    gamelan.position.set(10, 2.8, -15.4);
+    scene.add(gamelan);
     // keramik dalam lemari kaca
     for (const x of [-11, -7, 7]) {
       balok(3, 1.1, 1.3, "#5a3520", x, 3.35, -22.6);
-      for (let i = 0; i < 3; i++) {
-        const titik = [[0.01, 0], [0.22, 0], [0.38, 0.35], [0.2, 0.7], [0.12, 0.85], [0.22, 1]].map(([r, y]) => new THREE.Vector2(r, y));
-        benda(new THREE.LatheGeometry(titik, 20), ["#e9eef2", "#4a78a8", "#b9d0c0"][i], x - 0.9 + i * 0.9, 3.9, -22.6);
-      }
+            const pajangan = buatKeramik([-11, -7, 7].indexOf(x));
+      pajangan.position.set(x, 3.9, -22.6);
+      scene.add(pajangan);
       const kaca = balok(3, 1.5, 1.3, "#bfe3f0", x, 4.65, -22.6);
       Object.assign(kaca.material as THREE.MeshStandardMaterial, { transparent: true, opacity: 0.18, depthWrite: false });
       kaca.castShadow = false;
@@ -270,23 +264,17 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
     };
     const bola = (r: number, w: string, x: number, y: number, z: number, logam = 0) =>
       benda(new THREE.SphereGeometry(r, 16, 12), w, x, y, z, undefined, logam);
-    // Lembuswana
+        // Lembuswana
     alas(-5.5, -13, 2.4);
-    benda(new THREE.CapsuleGeometry(0.42, 0.8, 6, 12).rotateZ(Math.PI / 2), emas, -5.5, 4.45, -13, undefined, 0.75);
-    for (const x of [-6, -5]) for (const z of [-13.25, -12.75]) tabung(0.1, 0.12, 0.7, emas, x, 4, z, 0.75);
-    bola(0.38, emas, -4.7, 5.05, -13, 0.75);
-    benda(new THREE.TorusGeometry(0.35, 0.09, 8, 20, Math.PI * 1.3), emas, -4.3, 4.75, -13, undefined, 0.75).rotation.z = 3.4;
-    for (const s of [-1, 1]) {
-      balok(0.9, 0.5, 0.06, emas, -5.6, 5, -13 + s * 0.45, undefined, 0.75).rotation.z = 0.5;
-      benda(new THREE.ConeGeometry(0.09, 0.4, 8), emas, -4.7, 5.5, -13 + s * 0.2, undefined, 0.75);
-    }
+    const lembuswana = buatLembuswana();
+    lembuswana.position.set(-5.7, 3.7, -13);
+    lembuswana.scale.setScalar(0.9);
+    scene.add(lembuswana);
     // ketopong dan kalung uncal
     alas(5.5, -13);
-    tabung(0.3, 0.42, 0.45, emas, 5, 3.95, -13, 0.85);
-    benda(new THREE.ConeGeometry(0.3, 0.7, 16), emas, 5, 4.5, -13, undefined, 0.85);
-    bola(0.09, merah, 5, 4.9, -13);
-    benda(new THREE.TorusGeometry(0.34, 0.05, 8, 28), emas, 6, 3.78, -13, undefined, 0.85).rotation.x = -Math.PI / 2;
-    bola(0.13, emas, 6, 3.82, -12.66, 0.85);
+    const ketopong = buatKetopong();
+    ketopong.position.set(5.5, 3.7, -13);
+    scene.add(ketopong);
     kotakKaca(5.5, 4.5, -13, 2, 1.6, 1.5);
     // minirama istana di tepi sungai
     alas(0, -16.5, 3);
@@ -297,68 +285,41 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
       benda(new THREE.ConeGeometry(l * 0.65, 0.3, 4).rotateY(Math.PI / 4), "#8d2f2a", x, 4.3, z);
     }
     for (let i = 0; i < 14; i++) bola(0.11, "#3f6f24", (acak(i + 90) - 0.5) * 2.5, 3.9, -16.5 + (acak(i + 91) - 0.5) * 1.8);
-    // meriam
-    benda(new THREE.CylinderGeometry(0.2, 0.34, 2.2, 16).rotateZ(Math.PI / 2 - 0.08), "#2f3133", -6, 3.75, -18.5, undefined, 0.7);
-    for (const z of [-18.95, -18.05]) benda(new THREE.TorusGeometry(0.42, 0.11, 8, 20), kayu, -6.4, 3.33, z);
-    // rak senjata: mandau, tombak, keris
-    balok(0.15, 2.6, 3.4, "#7a5a38", -13.6, 4.9, -11.8);
-    for (let i = 0; i < 5; i++) {
-      const z = -13.1 + i * 0.65;
-      balok(0.08, i % 2 ? 2.2 : 1.3, i % 2 ? 0.07 : 0.14, "#b9bec4", -13.45, i % 2 ? 5 : 5.1, z, undefined, 0.8);
-      balok(0.1, i % 2 ? 0.5 : 0.4, 0.16, kayu, -13.45, i % 2 ? 3.7 : 4.25, z);
-      if (i % 2) benda(new THREE.ConeGeometry(0.1, 0.4, 6), "#b9bec4", -13.45, 6.3, z, undefined, 0.8);
-    }
-    // wayang kulit pada layar
-    const layar = lukis(512, 320, (g) => {
-      g.fillStyle = "#efe4c4";
-      g.fillRect(0, 0, 512, 320);
-      g.fillStyle = g.strokeStyle = "#4a2414";
-      g.lineWidth = 7;
-      for (let i = 0; i < 4; i++) {
-        const x = 70 + i * 125;
-        g.beginPath();
-        g.arc(x, 80, 24, 0, 6.29);
-        g.moveTo(x - 30, 110);
-        g.lineTo(x + 30, 110);
-        g.lineTo(x + 45, 240);
-        g.lineTo(x - 45, 240);
-        g.fill();
-        g.beginPath();
-        g.moveTo(x - 24, 125);
-        g.lineTo(x - 58, 175);
-        g.lineTo(x - 40, 225);
-        g.moveTo(x, 240);
-        g.lineTo(x, 310);
-        g.stroke();
-      }
-    });
-    balok(0.12, 2.2, 3, "#ffffff", -13.6, 4.9, -15.8, layar);
+        // meriam
+    const meriam = buatMeriam();
+    meriam.position.set(-6, 2.8, -18.5);
+    meriam.rotation.y = -0.5;
+    scene.add(meriam);
+        // rak senjata: mandau, tombak, keris
+    const rakSenjata = buatRakSenjata();
+    rakSenjata.position.set(-13.72, 4.9, -11.8);
+    rakSenjata.rotation.y = Math.PI / 2;
+    scene.add(rakSenjata);
+    // wayang kulit dalam lemari kaca
+    const lemariWayang = buatLemariWayang();
+    lemariWayang.position.set(-13.72, 2.8, -15.8);
+    lemariWayang.rotation.y = Math.PI / 2;
+    scene.add(lemariWayang);
     // arca
     alas(-12.3, -19.8, 1.6);
-    bola(0.55, "#6f695f", -12.3, 4, -19.8).scale.y = 0.5;
-    tabung(0.22, 0.34, 0.9, "#6f695f", -12.3, 4.6, -19.8);
-    bola(0.27, "#6f695f", -12.3, 5.3, -19.8);
-    benda(new THREE.ConeGeometry(0.2, 0.4, 10), "#6f695f", -12.3, 5.7, -19.8);
+    const arca = buatArca();
+    arca.position.set(-12.3, 3.7, -19.8);
+    arca.rotation.y = Math.PI / 2;
+    scene.add(arca);
     // pakaian kebesaran
     alas(11, -22.4, 1.6);
     const busana = buatManusia(true);
     busana.grup.position.set(11, 3.7, -22.4);
     scene.add(busana.grup);
     // tenun ulap doyo
-    const tenun = lukis(256, 256, (g) => {
-      for (let y = 0; y < 256; y += 16) {
-        g.fillStyle = ["#d9c49a", "#7a2a1e", "#d9c49a", "#2c241c"][(y / 16) % 4];
-        g.fillRect(0, y, 256, 16);
-        g.fillStyle = "#b8862f";
-        for (let x = (y % 32) / 2; x < 256; x += 32) g.fillRect(x, y + 4, 10, 8);
-      }
-    });
+      const tenun = lukis(512, 650, gambarUlapDoyo);
     balok(0.1, 2.8, 2.2, "#ffffff", 13.65, 4.9, -20, tenun);
     balok(0.2, 0.14, 2.6, kayu, 13.55, 6.4, -20);
     // mata uang
     alas(5, -18.5);
-    for (let i = 0; i < 24; i++)
-      tabung(0.11, 0.11, 0.04, i % 3 ? "#b08d4a" : "#c9ccd1", 4.3 + (i % 6) * 0.28, 3.74, -18.95 + Math.floor(i / 6) * 0.3, 0.85);
+    const mataUang = buatMataUang();
+    mataUang.position.set(5, 3.7, -18.5);
+    scene.add(mataUang);
     kotakKaca(5, 4.05, -18.5, 2, 0.7, 1.5);
     // papan nama setiap koleksi
     DATA.forEach(([judul, , [x, z]]) => {
@@ -670,7 +631,7 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
       kontrol.dispose();
       karakter.lepasKontrol();
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); obj.material.dispose(); }
+        if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); [obj.material].flat().forEach((m) => m.dispose()); }
       });
       peta.forEach((t) => t.dispose());
       renderer.dispose();

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const LAGU = {
-  judul: "/musik/judul.mp3",
-  utama: "/musik/soundtrack.mp3",
-} as const;
-type Lagu = keyof typeof LAGU;
+// Daftar lagu. Mau nambah? Taruh mp3 di public/musik, lalu tambah satu baris di sini
+const LAGU = [
+  { judul: "Tanah Airku", pencipta: "Ibu Soed", file: "/musik/tanah-airku.mp3" },
+  { judul: "Ibu Kita Kartini", pencipta: "W.R. Supratman", file: "/musik/ibu-kita-kartini.mp3" },
+  { judul: "Indonesia Pusaka", pencipta: "Ismail Marzuki", file: "/musik/indonesia-pusaka.mp3" },
+];
 
 const VOLUME_AWAL = 0.4;
 
@@ -34,11 +35,10 @@ export default function MusikLatar() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const wadahRef = useRef<HTMLDivElement>(null);
-  const laguRef = useRef<Lagu>("judul");
-  const fadeRef = useRef<number | null>(null);
   const volumeRef = useRef(VOLUME_AWAL);
   const efekRef = useRef(true);
 
+  const [nomor, setNomor] = useState(0); // lagu yang sedang dipilih
   const [nyala, setNyala] = useState(false); // musik sedang bunyi
   const [volume, setVolume] = useState(VOLUME_AWAL);
   const [efek, setEfek] = useState(true); // suara klik dan ketikan
@@ -49,50 +49,14 @@ export default function MusikLatar() {
     const a = audioRef.current;
     if (!a) return;
     a.volume = volumeRef.current;
-    const mulai = () => {
-      a.play().catch((e) => console.error("Musik gagal:", e));
+    const mulai = (e: PointerEvent) => {
+      window.removeEventListener("pointerdown", mulai);
+      // Kalau tap pertamanya di saklar Musik, biar saklar itu yang memutar
+      if ((e.target as Element | null)?.closest('[aria-label="Musik"]')) return;
+      a.play().catch((err) => console.error("Musik gagal:", err));
     };
-    window.addEventListener("pointerdown", mulai, { once: true });
+    window.addEventListener("pointerdown", mulai);
     return () => window.removeEventListener("pointerdown", mulai);
-  }, []);
-
-  // Ganti lagu saat halaman berubah (diberi tahu oleh Petualangan.tsx lewat event "ganti-lagu")
-  useEffect(() => {
-    function fade(a: HTMLAudioElement, ke: number, ms: number, selesai?: () => void) {
-      if (fadeRef.current) window.clearInterval(fadeRef.current);
-      const awal = a.volume;
-      const t0 = performance.now();
-      fadeRef.current = window.setInterval(() => {
-        const p = Math.min(1, (performance.now() - t0) / ms);
-        a.volume = awal + (ke - awal) * p;
-        if (p === 1) {
-          if (fadeRef.current) window.clearInterval(fadeRef.current);
-          fadeRef.current = null;
-          selesai?.();
-        }
-      }, 30);
-    }
-
-    function ganti(e: Event) {
-      const a = audioRef.current;
-      const tujuan = (e as CustomEvent<Lagu>).detail;
-      if (!a || !(tujuan in LAGU) || tujuan === laguRef.current) return;
-      laguRef.current = tujuan;
-
-      if (a.paused) {
-        // Belum mulai atau sedang dimatikan pemain: cukup ganti sumbernya
-        a.src = LAGU[laguRef.current];
-        return;
-      }
-      fade(a, 0, 350, () => {
-        a.src = LAGU[laguRef.current];
-        a.play().catch((err) => console.error("Musik gagal:", err));
-        fade(a, volumeRef.current, 500);
-      });
-    }
-
-    window.addEventListener("ganti-lagu", ganti);
-    return () => window.removeEventListener("ganti-lagu", ganti);
   }, []);
 
   // Suara "pop" imut setiap kali tombol ditekan
@@ -158,6 +122,16 @@ export default function MusikLatar() {
     };
   }, [buka]);
 
+  // Pindah lagu. Angka di luar daftar akan berputar ke ujung satunya
+  function pilih(i: number) {
+    const a = audioRef.current;
+    if (!a) return;
+    const baru = (i + LAGU.length) % LAGU.length;
+    setNomor(baru);
+    a.src = LAGU[baru].file;
+    a.play().catch((e) => console.error("Musik gagal:", e));
+  }
+
   function toggleMusik() {
     const a = audioRef.current;
     if (!a) return;
@@ -185,15 +159,18 @@ export default function MusikLatar() {
     else document.documentElement.dataset.bisu = "1";
   }
 
+  const tombolPanah =
+    "shrink-0 rounded-lg px-1.5 py-1 text-2xl font-black leading-none hover:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white";
+
   return (
     <>
       <audio
         ref={audioRef}
-        src={LAGU.judul}
-        loop
+        src={LAGU[0].file}
         preload="auto"
         onPlay={() => setNyala(true)}
         onPause={() => setNyala(false)}
+        onEnded={() => pilih(nomor + 1)}
       />
 
       <div ref={wadahRef} className="fixed right-3 top-3 z-[60]">
@@ -220,7 +197,7 @@ export default function MusikLatar() {
           <div
             role="dialog"
             aria-label="Pengaturan suara"
-            className="muncul absolute right-0 top-full mt-2 w-64 rounded-2xl border-4 border-amber-900 bg-gradient-to-b from-amber-600 to-amber-800 p-4 text-white shadow-2xl"
+            className="muncul absolute right-0 top-full mt-2 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto rounded-2xl border-4 border-amber-900 bg-gradient-to-b from-amber-600 to-amber-800 p-4 text-white shadow-2xl"
           >
             <h2 className="mb-3 text-center text-lg font-black uppercase text-lime-200 [text-shadow:0_2px_0_#14532d]">
               Pengaturan
@@ -229,6 +206,32 @@ export default function MusikLatar() {
             <div className="flex items-center justify-between gap-3">
               <span className="font-bold">Musik</span>
               <Saklar nyala={nyala} onUbah={toggleMusik} label="Musik" />
+            </div>
+
+            {/* kotak pemutar lagu */}
+            <div className="mt-3 flex items-center gap-1 rounded-2xl bg-black/60 p-2">
+              <button type="button" onClick={() => pilih(nomor - 1)} aria-label="Lagu sebelumnya" className={tombolPanah}>
+                ‹
+              </button>
+              <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" aria-hidden="true">
+                <path d="M9 17.5V5l11-2.5V15" fill="none" stroke="#fde047" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="6" cy="17.5" r="3" fill="#fde047" />
+                <circle cx="17" cy="15" r="3" fill="#fde047" />
+              </svg>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black leading-tight">{LAGU[nomor].judul}</p>
+                <p className="text-xs opacity-80">
+                  {nyala ? `Pencipta: ${LAGU[nomor].pencipta}` : "Musik dimatikan"}
+                </p>
+                <div className="mt-1 flex gap-1" aria-hidden="true">
+                  {LAGU.map((l, i) => (
+                    <span key={l.file} className={`h-1.5 w-1.5 rounded-sm ${i === nomor ? "bg-white" : "bg-white/40"}`} />
+                  ))}
+                </div>
+              </div>
+              <button type="button" onClick={() => pilih(nomor + 1)} aria-label="Lagu berikutnya" className={tombolPanah}>
+                ›
+              </button>
             </div>
 
             <label className="mt-3 block text-sm font-bold">

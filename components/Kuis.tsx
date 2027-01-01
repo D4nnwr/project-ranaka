@@ -4,6 +4,7 @@ import Hutan, { Papan } from "./Hutan";
 import type { Karakter } from "./Pion";
 import { suaraBenar, suaraSalah } from "./suaraKuis";
 
+
 const fokus = "focus-visible:outline focus-visible:outline-4 focus-visible:outline-white";
 const dasar = `rounded-2xl border-green-950 bg-green-800 font-black text-white shadow-xl transition hover:scale-105 hover:bg-green-700 active:translate-y-1 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 ${fokus}`;
 const tombol = `${dasar} border-b-8 px-5 py-2 active:border-b-4`;

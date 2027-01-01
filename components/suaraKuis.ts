@@ -84,21 +84,20 @@ export function suaraBenar() {
   kilau(c, 2093, JEDA + 0.27);
 }
 
-// Jawaban salah: memutar file suara sendiri (public/musik/salah.mp3)
-let audioSalah: HTMLAudioElement | null = null;
-
+// Jawaban salah: nada turun "teet-tot"
 export function suaraSalah() {
-  if (typeof window === "undefined") return;
-  // Ikut diam kalau pemain mematikan efek suara lewat menu pengaturan
-  if (document.documentElement.dataset.bisu === "1") return;
-  if (!audioSalah) {
-    audioSalah = new Audio("/musik/salah.mp3");
-    audioSalah.volume = 0.8;
-  }
-  const a = audioSalah;
-  // Jeda singkat supaya suara "pop" klik tombol selesai dulu, sama seperti suaraBenar
-  setTimeout(() => {
-    a.currentTime = 0;
-    a.play().catch(() => {});
-  }, JEDA * 1000);
+  const c = ambilCtx();
+  if (!c) return;
+  [260, 180].forEach((f, i) => {
+    const t = c.currentTime + JEDA + i * 0.2;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.3);
+  });
 }

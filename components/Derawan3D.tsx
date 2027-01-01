@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createRealisticSky } from "./realisticSky";
 import { buatPemain } from "./pemain";
 import { buatGerbang, rintanganGerbang } from "./gerbangDerawan";
+import { buatWargaDerawan } from "./npcDerawan";
 
 const TUR = [
   { nama: "Dermaga", kamera: [2, 7, 42], lihat: [0, 3, 0], teks: "Dermaga kayu menuju pulau di Kepulauan Derawan, Berau." },
@@ -16,6 +17,8 @@ const TUR = [
   { nama: "Bungalo", kamera: [-4, 15, 96], lihat: [0, 3, 68], teks: "Deretan penginapan di atas air." },
   { nama: "Penyu", kamera: [22, 9, 36], lihat: [15, 0, 24], teks: "Penyu adalah salah satu daya tarik Kepulauan Derawan." },
   { nama: "Enggang", kamera: [6, 8, -11], lihat: [10, 6.8, -20], teks: "Burung enggang, burung berparuh besar yang dihormati masyarakat Dayak." },
+  { nama: "Mancing", kamera: [8, 6, 55], lihat: [8.5, 2.5, 44], teks: "Warga memancing dari dermaga sambil menunggu ikan menyambar." },
+  { nama: "Main di pantai", kamera: [30, 7, -8], lihat: [19, 2, -19], teks: "Pengunjung bermain bola di pasir pantai." },
   { nama: "Dari atas", kamera: [75, 75, 80], lihat: [0, 0, -20], teks: "Perairan dangkal di sekitar pulau cocok untuk snorkeling." },
 ];
 
@@ -1186,6 +1189,9 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
       batang([x, -3, 20], [x, 1.8, 20], 0.15, "#4f4034");
     }
 
+    // Warga dan wisatawan yang sedang beraktivitas
+    const warga = buatWargaDerawan(scene, tinggi);
+
     // Area yang bisa dilalui
     const rumahDiTanah = [
       [-13, 6, 7, 10],
@@ -1202,6 +1208,8 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
     ];
 
     const lantai = (x: number, z: number, y: number) => {
+      if (warga.halang.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r)) return null;
+
       if (
         y > 1.6 &&
         diKayu.some(
@@ -1330,6 +1338,7 @@ export default function Derawan3D({ jenis = "cewek" }: { jenis?: string }) {
       sebelum = t;
 
       karakter.update(delta);
+      warga.update(t);
 
       ikan.forEach((m, i) => {
         const kel = i % 5;
