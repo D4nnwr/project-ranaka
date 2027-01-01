@@ -16,6 +16,10 @@ import { buatKetopong } from "./ketopong";
 import { buatGamelan } from "./gamelan";
 import { gambarUlapDoyo } from "./ulapDoyo";
 import { buatMeriam, buatYupa } from "./meriamYupa";
+import { buatSinggasana } from "./singgasana";
+import { buatMinirama } from "./minirama";
+import { buatMacanEmas } from "./macanEmas";
+import { aturPosisi, perluas, lantaiRuang } from "./perluasan";
 
 const TUR = [
   { nama: "Depan museum", kamera: [0, 13, 38], lihat: [0, 6, -6], teks: "Museum Mulawarman di Tenggarong dulunya istana Kesultanan Kutai Kartanegara, dibangun 1936–1937." },
@@ -31,9 +35,9 @@ const DATA: [string, string, number[], number[], number][] = [
   ["Prasasti Yupa", "Tiruan tugu batu berhuruf Pallawa dan berbahasa Sanskerta dari abad ke-4, menyebut Raja Mulawarman. Aslinya di Museum Nasional.", [-10, -17], [-6, -13], 1.3],
   ["Lembuswana", "Makhluk mitologi yang menjadi lambang Kesultanan Kutai Kartanegara.", [-5.5, -13], [-2, -10], 1.5],
   ["Ketopong & Uncal", "Ketopong adalah mahkota Sultan. Kalung Uncal dipakai saat penobatan.", [5.5, -13], [2.5, -10], 1.3],
-  ["Minirama", "Miniatur yang menceritakan sejarah Kerajaan Kutai.", [0, -16.5], [0, -11.5], 1.8],
+  ["Minirama Kutai", "Miniatur yang menceritakan sejarah Kerajaan Kutai.", [0, -16.5], [0, -11.5], 1.8],
   ["Meriam VOC", "Meriam peninggalan VOC Belanda.", [-6, -18.5], [-2.5, -15], 1.5],
-  ["Senjata", "Mandau, tombak, dan keris, senjata tradisional koleksi museum.", [-13.3, -11.8], [-8.5, -11], 0],
+  ["Senjata Tradisional Kalimantan Timur", "Mandau, tombak, dan keris, senjata tradisional koleksi museum.", [-13.3, -11.8], [-8.5, -11], 0],
   ["Wayang kulit", "Wayang kulit, salah satu koleksi kesenian museum.", [-13.3, -15.8], [-8.5, -15.5], 0],
   ["Arca", "Arca bercorak Hindu, jejak pengaruh Hindu di Kutai.", [-12.3, -19.8], [-8, -18], 1],
   ["Keramik", "Keramik kuno dari Tiongkok dan negara Asia lain, tanda hubungan dagang.", [-9, -22.6], [-7, -17.5], 0],
@@ -44,6 +48,7 @@ const DATA: [string, string, number[], number[], number][] = [
 ];
 const TARGET = 5; // jumlah koleksi untuk menyelesaikan misi
 const AWAL = TUR.length;
+aturPosisi(DATA);
 const SEMUA = [...TUR, ...DATA.map(([nama, teks, [x, z], [cx, cz]]) => ({ nama, teks, kamera: [cx, 5.8, cz], lihat: [x, 4, z] }))];
 
 export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
@@ -208,31 +213,18 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
       for (let i = 0; i < 6; i++) balok(0.28, 5.5, 0.35, putih, s * (21.8 + i * 0.5), 8, -2.4);
       balok(2.6, 1.6, 0.15, emas, s * 22.5, 5, -2.35, undefined, 0.8);
       balok(2.1, 1.15, 0.2, "#2c2a26", s * 22.5, 5, -2.33);
-      // macan emas berbaring
-      const x = s * 18.3;
-      benda(new THREE.CapsuleGeometry(0.55, 1.5, 6, 12).rotateZ(Math.PI / 2), emas, x, 3.45, 2.6, undefined, 0.75);
-      benda(new THREE.SphereGeometry(0.55, 18, 14), emas, x - s * 1.45, 4, 2.6, undefined, 0.75);
-      for (const dz of [-0.3, 0.3]) {
-        benda(new THREE.ConeGeometry(0.16, 0.35, 8), emas, x - s * 1.45, 4.6, 2.6 + dz, undefined, 0.75);
-        benda(new THREE.CapsuleGeometry(0.18, 0.8, 4, 8).rotateZ(Math.PI / 2), emas, x - s * 1.6, 3, 2.6 + dz, undefined, 0.75);
-      }
+            // macan emas
+      const macan = buatMacanEmas(s);
+      macan.position.set(s * 19.5, 2.8, -1.2);
+      scene.add(macan);
       // tiang bendera
       tabung(0.08, 0.13, 16, "#e8e8e8", s * 26, 8, -2);
     }
 
-    // koleksi: singgasana
-    balok(7, 0.5, 3.4, "#7a1f1c", 0, 3.05, -22);
-    for (const x of [-1.3, 1.3]) {
-      balok(1.5, 0.35, 1.2, "#8f1d22", x, 3.9, -22);
-      balok(1.5, 2.2, 0.25, "#8f1d22", x, 5, -22.6);
-      balok(1.7, 0.18, 0.35, emas, x, 6.2, -22.6, undefined, 0.8);
-      benda(new THREE.TorusGeometry(0.45, 0.1, 8, 24), emas, x, 6.55, -22.6, undefined, 0.8);
-      for (const dx of [-0.7, 0.7]) {
-        balok(0.18, 0.7, 0.18, emas, x + dx, 3.6, -21.5, undefined, 0.8);
-        balok(0.22, 0.18, 1.2, emas, x + dx, 4.4, -22, undefined, 0.8);
-        balok(0.18, 2.4, 0.3, emas, x + dx, 5, -22.55, undefined, 0.8);
-      }
-    }
+        // koleksi: singgasana
+    const singgasana = buatSinggasana();
+    singgasana.position.set(0, 2.8, -22);
+    scene.add(singgasana);
         // replika Yupa
     balok(1.8, 0.7, 1.8, "#5c5348", -10, 3.15, -17);
     const yupa = buatYupa();
@@ -276,15 +268,11 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
     ketopong.position.set(5.5, 3.7, -13);
     scene.add(ketopong);
     kotakKaca(5.5, 4.5, -13, 2, 1.6, 1.5);
-    // minirama istana di tepi sungai
+        // minirama sejarah Kutai
     alas(0, -16.5, 3);
-    balok(2.8, 0.08, 2.1, "#6a9330", 0, 3.75, -16.5);
-    balok(2.8, 0.1, 0.5, "#8a6a45", 0, 3.76, -15.75);
-    for (const [x, z, l] of [[0, -17, 1], [-0.9, -16.4, 0.45], [0.9, -16.6, 0.45]]) {
-      balok(l, 0.35, l * 0.6, putih, x, 3.97, z);
-      benda(new THREE.ConeGeometry(l * 0.65, 0.3, 4).rotateY(Math.PI / 4), "#8d2f2a", x, 4.3, z);
-    }
-    for (let i = 0; i < 14; i++) bola(0.11, "#3f6f24", (acak(i + 90) - 0.5) * 2.5, 3.9, -16.5 + (acak(i + 91) - 0.5) * 1.8);
+    const minirama = buatMinirama();
+    minirama.position.set(0, 3.7, -16.5);
+    scene.add(minirama);
         // meriam
     const meriam = buatMeriam();
     meriam.position.set(-6, 2.8, -18.5);
@@ -321,6 +309,7 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
     mataUang.position.set(5, 3.7, -18.5);
     scene.add(mataUang);
     kotakKaca(5, 4.05, -18.5, 2, 0.7, 1.5);
+        perluas(scene);
     // papan nama setiap koleksi
     DATA.forEach(([judul, , [x, z]]) => {
       const papan = lukis(512, 96, (g) => {
@@ -330,9 +319,9 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
         g.font = "bold 44px sans-serif";
         g.textAlign = "center";
         g.textBaseline = "middle";
-        g.fillText(judul, 256, 50);
+        g.fillText(judul, 256, 50, 490);
       });
-      const diDinding = Math.abs(x) > 13;
+      const diDinding = Math.abs(x) > 29;
       const m = balok(1.9, 0.36, 0.05, "#ffffff", diDinding ? x - Math.sign(x) * 0.15 : x, diDinding ? 6.75 : 6.3, z, papan);
       if (diDinding) m.rotation.y = -Math.sign(x) * Math.PI / 2;
       m.castShadow = false;
@@ -537,6 +526,8 @@ export default function Museum3D({ jenis = "cewek" }: { jenis?: string }) {
 
     // karakter: halaman, sekitar museum, tangga, serambi, dan ruang koleksi
     const lantai = (x: number, z: number) => {
+    const ruang = lantaiRuang(x, z);
+      if (ruang !== undefined) return ruang;
       if (x >= 49 && x <= 55 && z > 74 && z < 92) return 0.95; // dermaga
       if (diam.some(([px, py, pz]) => Math.abs(py - (z > 4 ? 0 : 1.4)) < 1.5 && Math.hypot(x - px, z - pz) < 0.6)) return null;
       if (Math.abs(Math.abs(x) - 8) < 1.1 && Math.abs(z - 57) < 1.1) return null; // pilar gerbang
